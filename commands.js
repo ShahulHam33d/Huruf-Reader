@@ -13,8 +13,8 @@
 
 let ctx = null;
 
-// Supported annotation editor modes (NONE: 0 plus the four active modes)
-let supportedModes = new Set([0, 3, 9, 13, 15]);
+// Supported annotation editor modes (NONE: 0 plus the five active modes)
+let supportedModes = new Set([0, 3, 9, 13, 15, 101]);
 
 // Dynamically resolve against pdfjs-dist
 import('pdfjs-dist/legacy/build/pdf.mjs').then((pdfjsLib) => {
@@ -25,7 +25,8 @@ import('pdfjs-dist/legacy/build/pdf.mjs').then((pdfjsLib) => {
       types.HIGHLIGHT,
       types.FREETEXT,
       types.INK,
-      types.STAMP
+      types.STAMP,
+      types.SIGNATURE
     ]);
   }
 }).catch(() => {});

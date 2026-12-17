@@ -51,6 +51,7 @@ async function verifyPDF(filePath) {
     FreeText: 0,
     Ink: 0,
     Stamp: 0,
+    Signature: 0,
     Link: 0,
     Widget: 0,
     Other: 0
@@ -91,8 +92,14 @@ async function verifyPDF(filePath) {
           typeName = 'Ink';
           counts.Ink++;
         } else if (subtype === 'Stamp' || typeId === 13) {
-          typeName = 'Stamp';
-          counts.Stamp++;
+          const altOrContents = String(annot.alternativeText || (annot.contentsObj && annot.contentsObj.str) || '');
+          if (annot.isSignature || altOrContents.toLowerCase().includes('signature')) {
+            typeName = 'Signature';
+            counts.Signature++;
+          } else {
+            typeName = 'Stamp';
+            counts.Stamp++;
+          }
         } else if (subtype === 'Link' || typeId === 2) {
           typeName = 'Link';
           counts.Link++;
@@ -165,6 +172,7 @@ async function verifyPDF(filePath) {
   console.log(`    FreeText:            ${counts.FreeText}`);
   console.log(`    Ink:                 ${counts.Ink}`);
   console.log(`    Stamp:               ${counts.Stamp}`);
+  console.log(`    Signature:           ${counts.Signature}`);
   console.log(`    Link:                ${counts.Link}`);
   console.log(`    Widget (Form Field): ${counts.Widget}`);
   console.log(`    Other:               ${counts.Other}`);

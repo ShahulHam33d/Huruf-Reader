@@ -426,7 +426,8 @@
     /* Password Modal & Page Ops Modal */
     #passwordOverlay,
     #pageOpsOverlay,
-    #mergeOpsOverlay {
+    #mergeOpsOverlay,
+    #signatureOverlay {
       position: fixed;
       top: 0;
       left: 0;
@@ -442,8 +443,66 @@
     #passwordOverlay.hidden,
     #pageOpsOverlay.hidden,
     #mergeOpsOverlay.hidden,
-    .page-ops-group.hidden {
+    #signatureOverlay.hidden,
+    .page-ops-group.hidden,
+    .sig-panel.hidden {
       display: none;
+    }
+
+    #xfaBanner {
+      background: #fef3c7;
+      color: #92400e;
+      border-bottom: 1px solid #f59e0b;
+      padding: 6px 12px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    #xfaBanner.hidden {
+      display: none;
+    }
+
+    .sig-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sig-tab-btn {
+      flex: 1;
+      padding: 5px 8px;
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      background: var(--input-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .sig-tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+
+    #sigDrawCanvas {
+      width: 100%;
+      height: 140px;
+      background: #ffffff;
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      cursor: crosshair;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .sig-notice {
+      font-size: 11px;
+      opacity: 0.8;
+      margin: 6px 0 10px 0;
     }
 
     .merge-file-list {
@@ -653,6 +712,9 @@
         <button id="modeStampBtn" class="toolbar-btn" title="Image stamp">
           <img src="./node_modules/pdfjs-dist/web/images/toolbarButton-editorStamp.svg" alt="Image stamp">
         </button>
+        <button id="modeSignatureBtn" class="toolbar-btn" title="Signature — Visual signature only. Not a certificate-based digital signature.">
+          <img src="./node_modules/pdfjs-dist/web/images/toolbarButton-editorSignature.svg" alt="Signature">
+        </button>
 
         <!-- Tool Options (visible only for active mode) -->
         <div id="annotationParams" style="display: flex; align-items: center; gap: 6px; margin-left: 6px;">
@@ -672,6 +734,11 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- XFA Notice Banner -->
+    <div id="xfaBanner" class="hidden">
+      <span>This form uses XFA and can't be filled in HurufReader. Use the Text box tool to add text.</span>
     </div>
 
     <!-- Main View -->
@@ -786,6 +853,39 @@
       <div class="modal-buttons">
         <button id="mergeCancelBtn" class="modal-btn">Cancel</button>
         <button id="mergeSubmitBtn" class="modal-btn primary" disabled>Merge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Signature Modal -->
+  <div id="signatureOverlay" class="hidden">
+    <div class="modal-box" style="width: 400px;">
+      <h3>Add Signature</h3>
+      <div class="sig-tabs">
+        <button id="sigTabDraw" class="sig-tab-btn active" type="button">Draw</button>
+        <button id="sigTabType" class="sig-tab-btn" type="button">Type</button>
+        <button id="sigTabImage" class="sig-tab-btn" type="button">Image</button>
+      </div>
+
+      <div id="sigPanelDraw" class="sig-panel">
+        <canvas id="sigDrawCanvas" width="360" height="140"></canvas>
+        <button id="sigClearCanvasBtn" class="modal-btn" type="button">Clear</button>
+      </div>
+
+      <div id="sigPanelType" class="sig-panel hidden">
+        <input type="text" id="sigTypeInput" placeholder="Type your signature..." autocomplete="off">
+      </div>
+
+      <div id="sigPanelImage" class="sig-panel hidden">
+        <button id="sigChooseImageBtn" class="modal-btn" type="button">Choose Image (PNG or JPEG)...</button>
+        <span id="sigImageName" style="font-size: 12px; margin-left: 8px;"></span>
+      </div>
+
+      <p class="sig-notice">Visual signature only. Not a certificate-based digital signature.</p>
+      <div id="sigError" class="modal-error"></div>
+      <div class="modal-buttons">
+        <button id="sigCancelBtn" class="modal-btn" type="button">Cancel</button>
+        <button id="sigSubmitBtn" class="modal-btn primary" type="button">Add</button>
       </div>
     </div>
   </div>

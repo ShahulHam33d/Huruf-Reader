@@ -84,3 +84,9 @@
 - **Commit, Unsaved & Undo Safety**: Form edits write to `annotationStorage` and trigger the sticky unsaved flag and recovery tracking. `commitAnnotations()` blurs any focused `.annotationLayer` form element before `saveDocument()`. Text-like form inputs bypass annotation undo/redo (`document.execCommand('undo'/'redo')`).
 - **Commands**: `listFormFields(tabId)` and `setFormField(tabId, fieldName, value)` in `commands.js` validate field types/options over IPC and reject ambiguous names with an id prompt.
 - **Known Limits**: `enableScripting` remains `false` — JavaScript-based calculations, formatting, and validation do not run. XFA forms are not supported.
+
+## Signatures & XFA Notice (Phase 4B)
+- **Visual Signatures (`AnnotationEditorType.SIGNATURE`)**: Uses PDF.js's built-in `SignatureEditor` with a custom in-memory `signatureManager` in `viewer.js` supporting Draw, Type, and Image (native main-process PNG/JPEG picker with 10 MB cap and magic-byte validation).
+- **No Persistent Storage**: Saved signatures are disabled; nothing is written to `localStorage` or `IndexedDB`. Signatures exist only in the open document, serialize as `/Subtype /Stamp` with a vector Form XObject appearance stream, and support selection, move, resize, delete, undo/redo, unsaved flag, autosave, and Save As.
+- **XFA Banner**: When `pdfDocument.isPureXfa` is `true`, a non-blocking banner informs the user that XFA forms cannot be filled and suggests the Text box tool.
+- **Known Limits**: Visual signature only — not a certificate-based digital signature.

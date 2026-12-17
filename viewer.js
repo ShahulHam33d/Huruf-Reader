@@ -37,6 +37,8 @@ const modeHighlightBtn = document.getElementById('modeHighlightBtn');
 const modeFreeTextBtn = document.getElementById('modeFreeTextBtn');
 const modeInkBtn = document.getElementById('modeInkBtn');
 const modeStampBtn = document.getElementById('modeStampBtn');
+const modeSignatureBtn = document.getElementById('modeSignatureBtn');
+const xfaBanner = document.getElementById('xfaBanner');
 
 // Annotation Parameters Elements
 const paramsHighlight = document.getElementById('paramsHighlight');
@@ -62,12 +64,30 @@ const findController = new pdfjsViewer.PDFFindController({ linkService, eventBus
 
 const DEFAULT_HIGHLIGHT_COLORS = 'yellow=#fff066,green=#48da63,blue=#33bbff,pink=#ff66b2,coral=#ff8059';
 
+let pendingSignatureEditor = null;
+let signatureModalController = null;
+
+const signatureManager = {
+  async loadSignatures() {
+    // No persistent storage (neither localStorage nor IndexedDB)
+  },
+  getSignature({ editor }) {
+    if (signatureModalController) {
+      signatureModalController.open(editor);
+    } else if (editor) {
+      editor.remove();
+      resetToNormalMode();
+    }
+  }
+};
+
 const pdfViewer = new pdfjsViewer.PDFViewer({
   container,
   viewer,
   eventBus,
   linkService,
   findController,
+  signatureManager,
   annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
   annotationEditorMode: pdfjsLib.AnnotationEditorType.NONE,
   annotationEditorHighlightColors: DEFAULT_HIGHLIGHT_COLORS,
@@ -80,6 +100,7 @@ let currentDoc = null;
 let currentUIManager = null;
 let currentAnnotationMode = pdfjsLib.AnnotationEditorType.NONE;
 let shouldPromptStampPicker = false;
+let shouldPromptSignatureDialog = false;
 
 function updateModeButtonsUI(mode) {
   currentAnnotationMode = mode;
@@ -87,6 +108,7 @@ function updateModeButtonsUI(mode) {
   if (modeFreeTextBtn) modeFreeTextBtn.classList.toggle('active', mode === pdfjsLib.AnnotationEditorType.FREETEXT);
   if (modeInkBtn) modeInkBtn.classList.toggle('active', mode === pdfjsLib.AnnotationEditorType.INK);
   if (modeStampBtn) modeStampBtn.classList.toggle('active', mode === pdfjsLib.AnnotationEditorType.STAMP);
+  if (modeSignatureBtn) modeSignatureBtn.classList.toggle('active', mode === pdfjsLib.AnnotationEditorType.SIGNATURE);
 
   // Tool options visibility (visible only for active mode)
   if (paramsHighlight) paramsHighlight.classList.toggle('hidden', mode !== pdfjsLib.AnnotationEditorType.HIGHLIGHT);
@@ -158,12 +180,20 @@ async function triggerStampImagePicker() {
   }
 }
 
+function triggerSignatureCreate() {
+  eventBus.dispatch('switchannotationeditorparams', {
+    type: pdfjsLib.AnnotationEditorParamsType.CREATE,
+    value: {}
+  });
+}
+
 function handleModeButtonClick(targetMode) {
   const nextMode = (currentAnnotationMode === targetMode)
     ? pdfjsLib.AnnotationEditorType.NONE
     : targetMode;
 
   shouldPromptStampPicker = (targetMode === pdfjsLib.AnnotationEditorType.STAMP && nextMode === pdfjsLib.AnnotationEditorType.STAMP);
+  shouldPromptSignatureDialog = (targetMode === pdfjsLib.AnnotationEditorType.SIGNATURE && nextMode === pdfjsLib.AnnotationEditorType.SIGNATURE);
 
   if (window.viewerAPI && window.viewerAPI.setAnnotationMode) {
     window.viewerAPI.setAnnotationMode(nextMode);
@@ -179,6 +209,15 @@ function applyAnnotationMode(mode) {
     if (mode === pdfjsLib.AnnotationEditorType.STAMP && shouldPromptStampPicker) {
       shouldPromptStampPicker = false;
       triggerStampImagePicker();
+    } else if (mode === pdfjsLib.AnnotationEditorType.SIGNATURE && shouldPromptSignatureDialog) {
+      shouldPromptSignatureDialog = false;
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          if (currentAnnotationMode === pdfjsLib.AnnotationEditorType.SIGNATURE) {
+            triggerSignatureCreate();
+          }
+        }, 0);
+      });
     }
   } catch (err) {
     console.error('Error applying annotationEditorMode:', err);
@@ -348,6 +387,7 @@ if (modeHighlightBtn) modeHighlightBtn.addEventListener('click', () => handleMod
 if (modeFreeTextBtn) modeFreeTextBtn.addEventListener('click', () => handleModeButtonClick(pdfjsLib.AnnotationEditorType.FREETEXT));
 if (modeInkBtn) modeInkBtn.addEventListener('click', () => handleModeButtonClick(pdfjsLib.AnnotationEditorType.INK));
 if (modeStampBtn) modeStampBtn.addEventListener('click', () => handleModeButtonClick(pdfjsLib.AnnotationEditorType.STAMP));
+if (modeSignatureBtn) modeSignatureBtn.addEventListener('click', () => handleModeButtonClick(pdfjsLib.AnnotationEditorType.SIGNATURE));
 
 eventBus.on('annotationeditormodechanged', ({ mode }) => {
   updateModeButtonsUI(mode);
@@ -987,6 +1027,9 @@ async function openDocument(bufferData) {
   const doc = await loadingTask.promise;
   currentDoc = doc;
   window.PDFViewerApplication.pdfDocument = doc;
+  if (xfaBanner) {
+    xfaBanner.classList.toggle('hidden', !doc.isPureXfa);
+  }
   pdfViewer.setDocument(doc);
   linkService.setDocument(doc, null);
   findController.setDocument(doc);
@@ -1586,3 +1629,210 @@ if (window.viewerAPI) {
     });
   }
 }
+
+(function initSignatureModal() {
+  const overlay = document.getElementById('signatureOverlay');
+  if (!overlay) return;
+  const tabDraw = document.getElementById('sigTabDraw');
+  const tabType = document.getElementById('sigTabType');
+  const tabImage = document.getElementById('sigTabImage');
+  const panelDraw = document.getElementById('sigPanelDraw');
+  const panelType = document.getElementById('sigPanelType');
+  const panelImage = document.getElementById('sigPanelImage');
+  const canvas = document.getElementById('sigDrawCanvas');
+  const clearBtn = document.getElementById('sigClearCanvasBtn');
+  const typeInput = document.getElementById('sigTypeInput');
+  const chooseImgBtn = document.getElementById('sigChooseImageBtn');
+  const imageNameSpan = document.getElementById('sigImageName');
+  const sigError = document.getElementById('sigError');
+  const cancelBtn = document.getElementById('sigCancelBtn');
+  const submitBtn = document.getElementById('sigSubmitBtn');
+
+  let activeTab = 'draw';
+  let strokes = [];
+  let currentStroke = null;
+  let pickedImageSigData = null;
+
+  function setTab(nextTab) {
+    activeTab = nextTab;
+    sigError.textContent = '';
+    tabDraw.classList.toggle('active', nextTab === 'draw');
+    tabType.classList.toggle('active', nextTab === 'type');
+    tabImage.classList.toggle('active', nextTab === 'image');
+    panelDraw.classList.toggle('hidden', nextTab !== 'draw');
+    panelType.classList.toggle('hidden', nextTab !== 'type');
+    panelImage.classList.toggle('hidden', nextTab !== 'image');
+    if (nextTab === 'type') typeInput.focus();
+  }
+
+  function clearCanvas() {
+    const ctx2d = canvas.getContext('2d');
+    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+    strokes = [];
+    currentStroke = null;
+  }
+
+  function getCanvasPoint(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left)) * (canvas.width / rect.width);
+    const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top)) * (canvas.height / rect.height);
+    return [x, y];
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    const [x, y] = getCanvasPoint(e);
+    currentStroke = [x, y];
+    strokes.push(currentStroke);
+    const ctx2d = canvas.getContext('2d');
+    ctx2d.beginPath();
+    ctx2d.moveTo(x, y);
+    ctx2d.lineWidth = 2.5;
+    ctx2d.lineCap = 'round';
+    ctx2d.strokeStyle = '#000000';
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!currentStroke) return;
+    const [x, y] = getCanvasPoint(e);
+    currentStroke.push(x, y);
+    const ctx2d = canvas.getContext('2d');
+    ctx2d.lineTo(x, y);
+    ctx2d.stroke();
+  });
+
+  const endStroke = () => { currentStroke = null; };
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+  clearBtn.addEventListener('click', clearCanvas);
+
+  tabDraw.addEventListener('click', () => setTab('draw'));
+  tabType.addEventListener('click', () => setTab('type'));
+  tabImage.addEventListener('click', () => setTab('image'));
+
+  function cancelAndClean() {
+    overlay.classList.add('hidden');
+    if (pendingSignatureEditor) {
+      try { pendingSignatureEditor.remove(); } catch (_) {}
+      pendingSignatureEditor = null;
+    }
+    pickedImageSigData = null;
+    resetToNormalMode();
+  }
+
+  chooseImgBtn.addEventListener('click', async () => {
+    sigError.textContent = '';
+    if (!window.viewerAPI || !window.viewerAPI.pickImageStamp || !pendingSignatureEditor) {
+      cancelAndClean();
+      return;
+    }
+    try {
+      const result = await window.viewerAPI.pickImageStamp();
+      if (!result || !result.bytes) {
+        cancelAndClean();
+        return;
+      }
+      const file = new File([result.bytes], result.name, {
+        type: result.mimeType,
+        lastModified: Date.now()
+      });
+      let bitmap = null;
+      try {
+        bitmap = await createImageBitmap(file);
+        pickedImageSigData = pendingSignatureEditor.getFromImage(bitmap);
+        imageNameSpan.textContent = result.name;
+      } catch (decodeErr) {
+        console.error('Failed to decode signature image:', decodeErr);
+        if (window.viewerAPI.reportStampError) {
+          window.viewerAPI.reportStampError({
+            fileName: result.name,
+            error: decodeErr.message || String(decodeErr)
+          });
+        }
+        cancelAndClean();
+      } finally {
+        if (bitmap) bitmap.close();
+      }
+    } catch (err) {
+      console.error('Error picking signature image:', err);
+      cancelAndClean();
+    }
+  });
+
+  cancelBtn.addEventListener('click', cancelAndClean);
+
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelAndClean();
+    }
+  });
+
+  submitBtn.addEventListener('click', () => {
+    if (!pendingSignatureEditor) {
+      cancelAndClean();
+      return;
+    }
+    sigError.textContent = '';
+    let sigData = null;
+    let description = 'Signature';
+
+    if (activeTab === 'draw') {
+      if (strokes.length === 0) {
+        sigError.textContent = 'Please draw a signature first.';
+        return;
+      }
+      const curvesData = {
+        curves: strokes.map(points => ({ points })),
+        width: canvas.width,
+        height: canvas.height,
+        thickness: 2.5
+      };
+      sigData = pendingSignatureEditor.getDrawnSignature(curvesData);
+    } else if (activeTab === 'type') {
+      const text = typeInput.value.trim();
+      if (!text) {
+        sigError.textContent = 'Please type a signature first.';
+        return;
+      }
+      sigData = pendingSignatureEditor.getFromText(text, {
+        fontFamily: 'cursive, serif',
+        fontStyle: 'italic',
+        fontWeight: 'normal'
+      });
+      description = `Signature: ${text}`;
+    } else if (activeTab === 'image') {
+      if (!pickedImageSigData) {
+        sigError.textContent = 'Please choose a valid PNG or JPEG image.';
+        return;
+      }
+      sigData = pickedImageSigData;
+    }
+
+    if (!sigData || !sigData.outline) {
+      sigError.textContent = 'Could not create signature.';
+      return;
+    }
+
+    const editor = pendingSignatureEditor;
+    pendingSignatureEditor = null;
+    pickedImageSigData = null;
+    overlay.classList.add('hidden');
+    editor.addSignature(sigData, 60, description, null);
+    changedSinceLastRecoveryWrite = true;
+    setTabUnsavedChanges(true, 'signature added');
+  });
+
+  signatureModalController = {
+    open(editor) {
+      console.log('[sig] Opening signature dialog');
+      pendingSignatureEditor = editor;
+      clearCanvas();
+      typeInput.value = '';
+      imageNameSpan.textContent = '';
+      pickedImageSigData = null;
+      setTab('draw');
+      overlay.classList.remove('hidden');
+    }
+  };
+})();

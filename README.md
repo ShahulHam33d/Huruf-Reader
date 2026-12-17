@@ -120,3 +120,11 @@ node verify.js test-pdfs/Dream_Textbook.pdf
 - [ ] **Highlight Form Fields**: Toggle `View > Highlight Form Fields` (off by default). Confirm fillable fields are shaded on screen, the setting persists across restart, and saved PDFs are unchanged.
 - [ ] **Unsaved Dot, Commit & Undo**: Edit a form field and confirm the red unsaved dot appears. Press `Ctrl+Z` / `Ctrl+Y` inside a focused text field and confirm it undoes/redoes typing rather than annotations. Leave the cursor inside a focused field and run `Save As`; reopen the saved file and confirm the typed value is preserved.
 - [ ] **Known limits**: JavaScript-dependent calculations, formatting, and validation do not run (`enableScripting: false`), and XFA forms are not supported.
+
+### 12. Visual Signatures & XFA Notice (Phase 4B)
+- [ ] **Signature Tool**: Click the Signature toolbar button, then click on a page. Confirm Draw, Type, and Image (PNG/JPEG) tabs work, and the dialog/tooltip states `"Visual signature only. Not a certificate-based digital signature."`
+- [ ] **No Saved Signatures**: Place a signature, close/reopen the app, and confirm no signature is persisted between sessions.
+- [ ] **Edit, Undo, Save**: Confirm a placed signature can be selected, moved, resized, and deleted, triggers the unsaved dot, supports Undo/Redo, and persists after `Save As`.
+- [ ] **Cancel / Failed Image Clean State**: Cancel the signature dialog (or pick an invalid image) and confirm the tab returns to normal mode with the toolbar button unmarked.
+- [ ] **XFA Notice**: Open a pure XFA form and confirm the non-blocking XFA banner appears.
+- [ ] **Known limits**: Visual signature only — not a certificate-based digital signature.
