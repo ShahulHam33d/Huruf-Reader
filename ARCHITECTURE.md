@@ -90,3 +90,8 @@
 - **No Persistent Storage**: Saved signatures are disabled; nothing is written to `localStorage` or `IndexedDB`. Signatures exist only in the open document, serialize as `/Subtype /Stamp` with a vector Form XObject appearance stream, and support selection, move, resize, delete, undo/redo, unsaved flag, autosave, and Save As.
 - **XFA Banner**: When `pdfDocument.isPureXfa` is `true`, a non-blocking banner informs the user that XFA forms cannot be filled and suggests the Text box tool.
 - **Known Limits**: Visual signature only — not a certificate-based digital signature.
+
+## AI Reading Assistant (Phase 5A)
+- **Main-Process Only (`ai-providers.js`)**: Uses Node's built-in `fetch` with a unified `chat({messages, signal, onToken})` interface for Ollama (`/api/chat`, `keep_alive: '2m'`), OpenAI-compatible (`/chat/completions` for Groq, Google Gemini, Custom), and Anthropic (`/v1/messages`). Viewer tabs remain strictly offline.
+- **Settings & Key Storage**: Non-secret AI settings (`provider`, `baseUrl`, `model`) are stored in `settings.json` (default `provider: 'none'`). API keys are encrypted only via Electron `safeStorage` into `ai-key.bin` and never written to `settings.json`, logs, or renderer state.
+- **Context & Read-Only Rule**: Document text is extracted via `pdf.js getTextContent()` only when the user submits an AI request, capped at 6000 chars (Ollama) or 12000 chars (cloud), and wrapped in `<document_text>` with an untrusted-data system instruction. AI is strictly read-only and has no access to `commands.js`, file I/O, or document mutation.

@@ -1628,6 +1628,53 @@ if (window.viewerAPI) {
       return { success: true, id: target.annot.id, name: target.annot.fieldName || target.annot.id, value };
     });
   }
+
+  if (window.viewerAPI.onRequestAiText) {
+    window.viewerAPI.onRequestAiText(async (payload) => {
+      if (!currentDoc) {
+        return { success: false, error: 'No document loaded.' };
+      }
+      const mode = payload && payload.mode ? payload.mode : 'current-page';
+      const totalPages = currentDoc.numPages;
+      const currentPage = pdfViewer.currentPageNumber || 1;
+
+      if (mode === 'meta') {
+        return { success: true, totalPages, currentPage };
+      }
+      if (mode === 'selection') {
+        const sel = window.getSelection ? window.getSelection().toString() : '';
+        return { success: true, totalPages, currentPage, selection: sel };
+      }
+
+      const extractPage = async (pageNum) => {
+        const page = await currentDoc.getPage(pageNum);
+        const tc = await page.getTextContent();
+        const text = (tc.items || []).map(it => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
+        return { page: pageNum, text };
+      };
+
+      if (mode === 'current-page') {
+        return { success: true, totalPages, currentPage, pages: [await extractPage(currentPage)] };
+      }
+      if (mode === 'pages' && Array.isArray(payload.pages)) {
+        const pages = [];
+        for (const p of payload.pages) {
+          if (p >= 1 && p <= totalPages) {
+            pages.push(await extractPage(p));
+          }
+        }
+        return { success: true, totalPages, currentPage, pages };
+      }
+      if (mode === 'all-pages') {
+        const pages = [];
+        for (let p = 1; p <= totalPages; p++) {
+          pages.push(await extractPage(p));
+        }
+        return { success: true, totalPages, currentPage, pages };
+      }
+      return { success: false, error: 'Unsupported AI text request mode.' };
+    });
+  }
 }
 
 (function initSignatureModal() {

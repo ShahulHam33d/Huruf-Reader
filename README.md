@@ -128,3 +128,10 @@ node verify.js test-pdfs/Dream_Textbook.pdf
 - [ ] **Cancel / Failed Image Clean State**: Cancel the signature dialog (or pick an invalid image) and confirm the tab returns to normal mode with the toolbar button unmarked.
 - [ ] **XFA Notice**: Open a pure XFA form and confirm the non-blocking XFA banner appears.
 - [ ] **Known limits**: Visual signature only — not a certificate-based digital signature.
+
+### 13. AI Reading Assistant (Phase 5A)
+- [ ] **Default State**: Open `AI > Open Panel` (`Ctrl+Shift+A`) before configuring a provider. Confirm it shows `"Choose an AI provider in AI > Settings."` and sends nothing.
+- [ ] **AI Settings & Key Storage**: Open `AI > Settings...`, test presets (Ollama, Groq, Google Gemini, Anthropic, Custom), confirm cloud providers show `"Page text will be sent to this provider."`, save an API key, reopen Settings and confirm `"key saved"` is shown without exposing the key.
+- [ ] **Test Connection**: Click `Test connection` and confirm a short reply or plain error message appears.
+- [ ] **Context Modes & Quick Actions**: Test `Use current page`, `Use page range` (e.g. `1-3`), `Search document` (shows top 3 matched pages), `Summarize page(s)`, `Explain this selection`, `Stop`, and `Clear`.
+- [ ] **Truncation & Scanned Pages**: Test a long range (> 6000 / 12000 chars) and confirm truncation notice; test a page with no selectable text and confirm `"no selectable text; OCR is not available yet"`.

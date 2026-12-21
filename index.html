@@ -186,6 +186,229 @@
       font-size: 15px;
       color: var(--empty-desc);
     }
+
+    /* AI Side Panel */
+    #aiPanel {
+      position: fixed;
+      top: 40px;
+      right: 0;
+      bottom: 0;
+      width: 360px;
+      background-color: var(--tab-bar-bg);
+      color: var(--tab-text);
+      border-left: 1px solid var(--tab-border);
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      z-index: 20;
+    }
+
+    #aiPanel.hidden,
+    #aiSettingsOverlay.hidden,
+    .hidden {
+      display: none !important;
+    }
+
+    #aiPanelHeader {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--tab-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #aiContextBar {
+      padding: 6px 10px;
+      font-size: 11px;
+      border-bottom: 1px solid var(--tab-border);
+      opacity: 0.85;
+      word-break: break-word;
+    }
+
+    #aiProviderNotice {
+      padding: 10px;
+      font-size: 12px;
+      background: rgba(245, 158, 11, 0.15);
+      border-bottom: 1px solid var(--tab-border);
+    }
+
+    #aiMessages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      user-select: text;
+    }
+
+    .ai-msg {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .ai-msg.user {
+      background: #2563eb;
+      color: #ffffff;
+      align-self: flex-end;
+      max-width: 88%;
+    }
+
+    .ai-msg.assistant {
+      background: var(--tab-active-bg);
+      color: var(--tab-active-text);
+      border: 1px solid var(--tab-border);
+      align-self: flex-start;
+      max-width: 94%;
+    }
+
+    .ai-msg.info {
+      font-size: 11px;
+      opacity: 0.8;
+      align-self: center;
+    }
+
+    .ai-msg.error {
+      background: rgba(229, 62, 62, 0.15);
+      color: #e53e3e;
+      border: 1px solid rgba(229, 62, 62, 0.4);
+      font-size: 12px;
+    }
+
+    #aiControls {
+      padding: 8px 10px;
+      border-top: 1px solid var(--tab-border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ai-btn-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .ai-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      border: 1px solid var(--tab-border);
+      border-radius: 4px;
+      background: var(--tab-active-bg);
+      color: var(--tab-active-text);
+      cursor: pointer;
+    }
+
+    .ai-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+
+    .ai-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #aiRangeInput {
+      width: 90px;
+      height: 24px;
+      padding: 0 6px;
+      font-size: 12px;
+      border: 1px solid var(--tab-border);
+      border-radius: 4px;
+      background: var(--tab-active-bg);
+      color: var(--tab-active-text);
+    }
+
+    #aiQuestionInput {
+      width: 100%;
+      min-height: 54px;
+      resize: vertical;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 13px;
+      border: 1px solid var(--tab-border);
+      border-radius: 4px;
+      background: var(--tab-active-bg);
+      color: var(--tab-active-text);
+    }
+
+    /* AI Settings Modal */
+    #aiSettingsOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .ai-modal {
+      width: 400px;
+      background: var(--tab-bar-bg);
+      color: var(--tab-text);
+      border: 1px solid var(--tab-border);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      font-size: 13px;
+    }
+
+    .ai-modal h3 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+    }
+
+    .ai-field {
+      margin-bottom: 10px;
+    }
+
+    .ai-field label {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .ai-field input,
+    .ai-field select {
+      width: 100%;
+      height: 28px;
+      padding: 0 8px;
+      box-sizing: border-box;
+      border: 1px solid var(--tab-border);
+      border-radius: 4px;
+      background: var(--tab-active-bg);
+      color: var(--tab-active-text);
+      font-size: 13px;
+    }
+
+    #aiCloudNotice {
+      font-size: 12px;
+      color: #d97706;
+      margin-bottom: 8px;
+    }
+
+    #aiSettingsStatus {
+      font-size: 12px;
+      min-height: 16px;
+      margin-bottom: 10px;
+    }
+
+    .ai-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -197,6 +420,71 @@
   <div id="emptyState">
     <h2>HurufReader</h2>
     <p>Open a PDF with Ctrl+O</p>
+  </div>
+
+  <!-- AI Side Panel -->
+  <div id="aiPanel" class="hidden">
+    <div id="aiPanelHeader">
+      <span>AI Assistant (Read-Only)</span>
+      <button id="aiClearBtn" class="ai-btn" type="button">Clear</button>
+    </div>
+    <div id="aiContextBar">Context: Current page</div>
+    <div id="aiProviderNotice" class="hidden">Choose an AI provider in AI &gt; Settings.</div>
+    <div id="aiMessages"></div>
+    <div id="aiControls">
+      <div class="ai-btn-row">
+        <button id="aiCtxCurrentBtn" class="ai-btn active" type="button">Use current page</button>
+        <button id="aiCtxRangeBtn" class="ai-btn" type="button">Use page range</button>
+        <input id="aiRangeInput" class="hidden" type="text" placeholder="e.g. 1-3, 5">
+        <button id="aiCtxSearchBtn" class="ai-btn" type="button">Search document</button>
+      </div>
+      <div class="ai-btn-row">
+        <button id="aiSummarizeBtn" class="ai-btn" type="button">Summarize page(s)</button>
+        <button id="aiExplainSelBtn" class="ai-btn" type="button">Explain this selection</button>
+      </div>
+      <textarea id="aiQuestionInput" placeholder="Ask about the current PDF..."></textarea>
+      <div class="ai-btn-row" style="justify-content: flex-end;">
+        <button id="aiStopBtn" class="ai-btn hidden" type="button">Stop</button>
+        <button id="aiSendBtn" class="ai-btn active" type="button">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div id="aiSettingsOverlay" class="hidden">
+    <div class="ai-modal">
+      <h3>AI Settings</h3>
+      <div class="ai-field">
+        <label for="aiProviderSelect">Provider</label>
+        <select id="aiProviderSelect">
+          <option value="none">None</option>
+          <option value="ollama">Ollama (local)</option>
+          <option value="groq">Groq</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="custom">Custom OpenAI-compatible</option>
+          <option value="anthropic">Anthropic</option>
+        </select>
+      </div>
+      <div class="ai-field">
+        <label for="aiBaseUrlInput">Base URL</label>
+        <input id="aiBaseUrlInput" type="text" placeholder="https://...">
+      </div>
+      <div class="ai-field">
+        <label for="aiModelInput">Model Name</label>
+        <input id="aiModelInput" type="text" placeholder="Model identifier">
+      </div>
+      <div class="ai-field">
+        <label for="aiApiKeyInput">API Key <span id="aiKeySavedBadge" style="opacity:0.75;"></span></label>
+        <input id="aiApiKeyInput" type="password" placeholder="Enter API key" autocomplete="off">
+      </div>
+      <div id="aiCloudNotice" class="hidden">Page text will be sent to this provider.</div>
+      <div id="aiSettingsStatus"></div>
+      <div class="ai-modal-actions">
+        <button id="aiTestBtn" class="ai-btn" type="button">Test connection</button>
+        <button id="aiSettingsCancelBtn" class="ai-btn" type="button">Cancel</button>
+        <button id="aiSettingsSaveBtn" class="ai-btn active" type="button">Save</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -250,6 +538,233 @@
         } else {
           document.documentElement.classList.remove('dark-theme');
         }
+      });
+
+      // AI Panel & Settings UI
+      const aiPanel = document.getElementById('aiPanel');
+      const aiContextBar = document.getElementById('aiContextBar');
+      const aiProviderNotice = document.getElementById('aiProviderNotice');
+      const aiMessages = document.getElementById('aiMessages');
+      const aiClearBtn = document.getElementById('aiClearBtn');
+      const aiCtxCurrentBtn = document.getElementById('aiCtxCurrentBtn');
+      const aiCtxRangeBtn = document.getElementById('aiCtxRangeBtn');
+      const aiRangeInput = document.getElementById('aiRangeInput');
+      const aiCtxSearchBtn = document.getElementById('aiCtxSearchBtn');
+      const aiSummarizeBtn = document.getElementById('aiSummarizeBtn');
+      const aiExplainSelBtn = document.getElementById('aiExplainSelBtn');
+      const aiQuestionInput = document.getElementById('aiQuestionInput');
+      const aiSendBtn = document.getElementById('aiSendBtn');
+      const aiStopBtn = document.getElementById('aiStopBtn');
+
+      const aiSettingsOverlay = document.getElementById('aiSettingsOverlay');
+      const aiProviderSelect = document.getElementById('aiProviderSelect');
+      const aiBaseUrlInput = document.getElementById('aiBaseUrlInput');
+      const aiModelInput = document.getElementById('aiModelInput');
+      const aiApiKeyInput = document.getElementById('aiApiKeyInput');
+      const aiKeySavedBadge = document.getElementById('aiKeySavedBadge');
+      const aiCloudNotice = document.getElementById('aiCloudNotice');
+      const aiSettingsStatus = document.getElementById('aiSettingsStatus');
+      const aiTestBtn = document.getElementById('aiTestBtn');
+      const aiSettingsCancelBtn = document.getElementById('aiSettingsCancelBtn');
+      const aiSettingsSaveBtn = document.getElementById('aiSettingsSaveBtn');
+
+      let aiContextMode = 'current-page';
+      let aiPresets = {};
+      let activeAssistantEl = null;
+      let isStreaming = false;
+
+      function appendAiMessage(role, text) {
+        const div = document.createElement('div');
+        div.className = `ai-msg ${role}`;
+        div.textContent = text;
+        aiMessages.appendChild(div);
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+        return div;
+      }
+
+      function setStreamingState(streaming) {
+        isStreaming = streaming;
+        aiSendBtn.disabled = streaming;
+        aiSummarizeBtn.disabled = streaming;
+        aiExplainSelBtn.disabled = streaming;
+        aiStopBtn.classList.toggle('hidden', !streaming);
+      }
+
+      function setAiContextMode(mode) {
+        aiContextMode = mode;
+        aiCtxCurrentBtn.classList.toggle('active', mode === 'current-page');
+        aiCtxRangeBtn.classList.toggle('active', mode === 'range');
+        aiCtxSearchBtn.classList.toggle('active', mode === 'search');
+        aiRangeInput.classList.toggle('hidden', mode !== 'range');
+        if (mode === 'current-page') aiContextBar.textContent = 'Context: Current page';
+        else if (mode === 'range') aiContextBar.textContent = 'Context: Page range';
+        else if (mode === 'search') aiContextBar.textContent = 'Context: Search document (top 3 pages)';
+      }
+
+      aiCtxCurrentBtn.addEventListener('click', () => setAiContextMode('current-page'));
+      aiCtxRangeBtn.addEventListener('click', () => {
+        setAiContextMode('range');
+        aiRangeInput.focus();
+      });
+      aiCtxSearchBtn.addEventListener('click', () => setAiContextMode('search'));
+      aiClearBtn.addEventListener('click', () => {
+        aiMessages.textContent = '';
+        activeAssistantEl = null;
+      });
+
+      async function sendAiRequest(questionText, overrideMode) {
+        if (isStreaming) return;
+        const mode = overrideMode || aiContextMode;
+        const rangeStr = aiRangeInput.value.trim();
+        appendAiMessage('user', questionText);
+        activeAssistantEl = appendAiMessage('assistant', '');
+        setStreamingState(true);
+        const res = await window.tabBarAPI.aiAsk({
+          question: questionText,
+          contextMode: mode,
+          rangeStr
+        });
+        if (res && !res.success) {
+          if (activeAssistantEl && !activeAssistantEl.textContent) {
+            activeAssistantEl.remove();
+          }
+          activeAssistantEl = null;
+          setStreamingState(false);
+          appendAiMessage('error', res.error || 'AI request failed.');
+        }
+      }
+
+      aiSendBtn.addEventListener('click', () => {
+        const q = aiQuestionInput.value.trim();
+        if (!q) return;
+        aiQuestionInput.value = '';
+        sendAiRequest(q);
+      });
+
+      aiQuestionInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          aiSendBtn.click();
+        }
+      });
+
+      aiSummarizeBtn.addEventListener('click', () => {
+        const mode = aiContextMode === 'range' ? 'range' : 'current-page';
+        sendAiRequest('Summarize these page(s) concisely.', mode);
+      });
+
+      aiExplainSelBtn.addEventListener('click', () => {
+        sendAiRequest('Explain the selected text clearly.', 'selection');
+      });
+
+      aiStopBtn.addEventListener('click', () => {
+        window.tabBarAPI.aiCancel();
+      });
+
+      window.tabBarAPI.onAiPanelToggled(({ open, provider }) => {
+        aiPanel.classList.toggle('hidden', !open);
+        aiProviderNotice.classList.toggle('hidden', provider && provider !== 'none');
+      });
+
+      window.tabBarAPI.onAiContextInfo(({ fileName, pagesLabel, usedChars, totalChars, truncated }) => {
+        let label = `Document: ${fileName} | ${pagesLabel}`;
+        if (truncated) {
+          label += ` (truncated to ${usedChars} of ${totalChars} chars)`;
+        }
+        aiContextBar.textContent = label;
+      });
+
+      window.tabBarAPI.onAiToken(({ token }) => {
+        if (!activeAssistantEl) {
+          activeAssistantEl = appendAiMessage('assistant', '');
+        }
+        activeAssistantEl.textContent += token;
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+      });
+
+      window.tabBarAPI.onAiDone(({ canceled }) => {
+        if (canceled) {
+          appendAiMessage('info', 'Generation stopped.');
+        }
+        activeAssistantEl = null;
+        setStreamingState(false);
+      });
+
+      window.tabBarAPI.onAiError(({ error }) => {
+        if (activeAssistantEl && !activeAssistantEl.textContent) {
+          activeAssistantEl.remove();
+        }
+        activeAssistantEl = null;
+        setStreamingState(false);
+        appendAiMessage('error', error || 'Network error');
+      });
+
+      function updateSettingsFormForProvider(provider) {
+        const preset = aiPresets[provider];
+        const isCloud = Boolean(preset && preset.isCloud);
+        aiCloudNotice.classList.toggle('hidden', !isCloud);
+        const disabled = provider === 'none';
+        aiBaseUrlInput.disabled = disabled;
+        aiModelInput.disabled = disabled;
+        aiApiKeyInput.disabled = disabled || !(preset && preset.needsKey);
+      }
+
+      aiProviderSelect.addEventListener('change', () => {
+        const p = aiProviderSelect.value;
+        const preset = aiPresets[p];
+        if (preset) {
+          aiBaseUrlInput.value = preset.baseUrl || '';
+          aiModelInput.value = preset.model || '';
+        }
+        updateSettingsFormForProvider(p);
+      });
+
+      function closeAiSettings() {
+        aiSettingsOverlay.classList.add('hidden');
+        window.tabBarAPI.aiSetModalOpen(false);
+      }
+
+      window.tabBarAPI.onAiOpenSettings(async () => {
+        const data = await window.tabBarAPI.aiGetSettings();
+        aiPresets = data.presets || {};
+        aiProviderSelect.value = data.provider || 'none';
+        aiBaseUrlInput.value = data.baseUrl || '';
+        aiModelInput.value = data.model || '';
+        aiApiKeyInput.value = '';
+        aiKeySavedBadge.textContent = data.hasApiKey ? '(key saved)' : '';
+        aiSettingsStatus.textContent = '';
+        updateSettingsFormForProvider(aiProviderSelect.value);
+        window.tabBarAPI.aiSetModalOpen(true);
+        aiSettingsOverlay.classList.remove('hidden');
+      });
+
+      aiSettingsCancelBtn.addEventListener('click', closeAiSettings);
+
+      aiTestBtn.addEventListener('click', async () => {
+        aiSettingsStatus.textContent = 'Testing connection...';
+        const res = await window.tabBarAPI.aiTestConnection({
+          provider: aiProviderSelect.value,
+          baseUrl: aiBaseUrlInput.value,
+          model: aiModelInput.value,
+          apiKey: aiApiKeyInput.value
+        });
+        aiSettingsStatus.textContent = res.success
+          ? `Connected: ${res.reply}`
+          : `Error: ${res.error}`;
+      });
+
+      aiSettingsSaveBtn.addEventListener('click', async () => {
+        const res = await window.tabBarAPI.aiSaveSettings({
+          provider: aiProviderSelect.value,
+          baseUrl: aiBaseUrlInput.value,
+          model: aiModelInput.value,
+          apiKey: aiApiKeyInput.value
+        });
+        if (!res.success) {
+          aiSettingsStatus.textContent = `Error: ${res.error}`;
+          return;
+        }
+        closeAiSettings();
       });
     }
   </script>

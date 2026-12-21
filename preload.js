@@ -10,6 +10,30 @@ contextBridge.exposeInMainWorld('tabBarAPI', {
   },
   onThemeUpdated: (callback) => {
     ipcRenderer.on('theme-updated', (event, data) => callback(data));
+  },
+  aiGetSettings: () => ipcRenderer.invoke('ai-get-settings'),
+  aiSaveSettings: (payload) => ipcRenderer.invoke('ai-save-settings', payload),
+  aiTestConnection: (payload) => ipcRenderer.invoke('ai-test-connection', payload),
+  aiAsk: (payload) => ipcRenderer.invoke('ai-ask', payload),
+  aiCancel: () => ipcRenderer.invoke('ai-cancel'),
+  aiSetModalOpen: (isOpen) => ipcRenderer.send('ai-modal-open', Boolean(isOpen)),
+  onAiPanelToggled: (callback) => {
+    ipcRenderer.on('ai-panel-toggled', (event, data) => callback(data));
+  },
+  onAiOpenSettings: (callback) => {
+    ipcRenderer.on('ai-open-settings', () => callback());
+  },
+  onAiToken: (callback) => {
+    ipcRenderer.on('ai-token', (event, data) => callback(data));
+  },
+  onAiDone: (callback) => {
+    ipcRenderer.on('ai-done', (event, data) => callback(data));
+  },
+  onAiError: (callback) => {
+    ipcRenderer.on('ai-error', (event, data) => callback(data));
+  },
+  onAiContextInfo: (callback) => {
+    ipcRenderer.on('ai-context-info', (event, data) => callback(data));
   }
 });
 
@@ -102,6 +126,16 @@ contextBridge.exposeInMainWorld('viewerAPI', {
   },
   onSetFormField: (callback) => {
     ipcRenderer.on('request-set-form-field', async (event, payload, replyChannel) => {
+      try {
+        const result = await callback(payload);
+        ipcRenderer.send(replyChannel, result);
+      } catch (err) {
+        ipcRenderer.send(replyChannel, { success: false, error: err.message || String(err) });
+      }
+    });
+  },
+  onRequestAiText: (callback) => {
+    ipcRenderer.on('request-ai-text', async (event, payload, replyChannel) => {
       try {
         const result = await callback(payload);
         ipcRenderer.send(replyChannel, result);
