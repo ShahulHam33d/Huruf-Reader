@@ -205,8 +205,92 @@
 
     #aiPanel.hidden,
     #aiSettingsOverlay.hidden,
+    #aiLogOverlay.hidden,
     .hidden {
       display: none !important;
+    }
+
+    .ai-confirm-card {
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #3b82f6;
+      background: var(--tab-active-bg);
+      color: var(--tab-active-text);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ai-confirm-say {
+      font-size: 12px;
+      opacity: 0.9;
+      white-space: pre-wrap;
+    }
+
+    .ai-confirm-desc {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .ai-confirm-args {
+      font-family: monospace;
+      font-size: 11px;
+      opacity: 0.85;
+      word-break: break-word;
+    }
+
+    .ai-top-bar {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--tab-border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .ai-top-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: space-between;
+    }
+
+    #aiPanelProviderSelect {
+      flex: 1;
+      height: 24px;
+      font-size: 12px;
+      border: 1px solid var(--tab-border);
+      border-radius: 4px;
+      background: var(--tab-active-bg);
+      color: var(--tab-active-text);
+    }
+
+    #aiLogOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    #aiLogContent {
+      width: 100%;
+      height: 280px;
+      overflow: auto;
+      background: var(--tab-active-bg);
+      color: var(--tab-active-text);
+      border: 1px solid var(--tab-border);
+      border-radius: 4px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      white-space: pre-wrap;
+      box-sizing: border-box;
+      user-select: text;
+      margin-bottom: 10px;
     }
 
     #aiPanelHeader {
@@ -425,8 +509,26 @@
   <!-- AI Side Panel -->
   <div id="aiPanel" class="hidden">
     <div id="aiPanelHeader">
-      <span>AI Assistant (Read-Only)</span>
+      <span>AI Assistant</span>
       <button id="aiClearBtn" class="ai-btn" type="button">Clear</button>
+    </div>
+    <div class="ai-top-bar">
+      <div class="ai-top-row">
+        <select id="aiPanelProviderSelect" title="Active AI provider">
+          <option value="none">None</option>
+        </select>
+        <span id="aiPanelModelName" style="font-size:11px; opacity:0.8; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+      </div>
+      <div class="ai-top-row">
+        <div class="ai-btn-row">
+          <button id="aiModeAskBtn" class="ai-btn active" type="button">Ask</button>
+          <button id="aiModeDoBtn" class="ai-btn" type="button">Do</button>
+        </div>
+        <label id="aiDocOnlyLabel" style="display:flex; align-items:center; gap:4px; font-size:11px; cursor:pointer;">
+          <input id="aiDocOnlyCheckbox" type="checkbox" checked>
+          Answer from the document only
+        </label>
+      </div>
     </div>
     <div id="aiContextBar">Context: Current page</div>
     <div id="aiProviderNotice" class="hidden">Choose an AI provider in AI &gt; Settings.</div>
@@ -487,6 +589,17 @@
     </div>
   </div>
 
+  <!-- AI Action Log Modal -->
+  <div id="aiLogOverlay" class="hidden">
+    <div class="ai-modal" style="width: 520px;">
+      <h3>AI Action Log (Read-Only)</h3>
+      <pre id="aiLogContent"></pre>
+      <div class="ai-modal-actions">
+        <button id="aiLogCloseBtn" class="ai-btn active" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const tabsContainer = document.getElementById('tabsContainer');
     const newTabBtn = document.getElementById('newTabBtn');
@@ -542,6 +655,12 @@
 
       // AI Panel & Settings UI
       const aiPanel = document.getElementById('aiPanel');
+      const aiPanelProviderSelect = document.getElementById('aiPanelProviderSelect');
+      const aiPanelModelName = document.getElementById('aiPanelModelName');
+      const aiModeAskBtn = document.getElementById('aiModeAskBtn');
+      const aiModeDoBtn = document.getElementById('aiModeDoBtn');
+      const aiDocOnlyLabel = document.getElementById('aiDocOnlyLabel');
+      const aiDocOnlyCheckbox = document.getElementById('aiDocOnlyCheckbox');
       const aiContextBar = document.getElementById('aiContextBar');
       const aiProviderNotice = document.getElementById('aiProviderNotice');
       const aiMessages = document.getElementById('aiMessages');
@@ -555,6 +674,9 @@
       const aiQuestionInput = document.getElementById('aiQuestionInput');
       const aiSendBtn = document.getElementById('aiSendBtn');
       const aiStopBtn = document.getElementById('aiStopBtn');
+      const aiLogOverlay = document.getElementById('aiLogOverlay');
+      const aiLogContent = document.getElementById('aiLogContent');
+      const aiLogCloseBtn = document.getElementById('aiLogCloseBtn');
 
       const aiSettingsOverlay = document.getElementById('aiSettingsOverlay');
       const aiProviderSelect = document.getElementById('aiProviderSelect');
@@ -569,7 +691,11 @@
       const aiSettingsSaveBtn = document.getElementById('aiSettingsSaveBtn');
 
       let aiContextMode = 'current-page';
+      let aiPanelMode = 'ask';
+      let doContextSelected = false;
       let aiPresets = {};
+      let aiSavedProfiles = {};
+      let aiKeySavedByProvider = {};
       let activeAssistantEl = null;
       let isStreaming = false;
 
@@ -592,14 +718,46 @@
 
       function setAiContextMode(mode) {
         aiContextMode = mode;
-        aiCtxCurrentBtn.classList.toggle('active', mode === 'current-page');
-        aiCtxRangeBtn.classList.toggle('active', mode === 'range');
-        aiCtxSearchBtn.classList.toggle('active', mode === 'search');
+        if (aiPanelMode === 'do') {
+          doContextSelected = true;
+        }
+        aiCtxCurrentBtn.classList.toggle('active', mode === 'current-page' && (aiPanelMode === 'ask' || doContextSelected));
+        aiCtxRangeBtn.classList.toggle('active', mode === 'range' && (aiPanelMode === 'ask' || doContextSelected));
+        aiCtxSearchBtn.classList.toggle('active', mode === 'search' && (aiPanelMode === 'ask' || doContextSelected));
         aiRangeInput.classList.toggle('hidden', mode !== 'range');
-        if (mode === 'current-page') aiContextBar.textContent = 'Context: Current page';
-        else if (mode === 'range') aiContextBar.textContent = 'Context: Page range';
-        else if (mode === 'search') aiContextBar.textContent = 'Context: Search document (top 3 pages)';
+        if (aiPanelMode === 'do' && !doContextSelected) {
+          aiContextBar.textContent = 'Action mode (no document text sent)';
+        } else if (mode === 'current-page') {
+          aiContextBar.textContent = 'Context: Current page';
+        } else if (mode === 'range') {
+          aiContextBar.textContent = 'Context: Page range';
+        } else if (mode === 'search') {
+          aiContextBar.textContent = 'Context: Search document (top 3 pages)';
+        }
       }
+
+      function setAiPanelMode(mode) {
+        aiPanelMode = mode === 'do' ? 'do' : 'ask';
+        aiModeAskBtn.classList.toggle('active', aiPanelMode === 'ask');
+        aiModeDoBtn.classList.toggle('active', aiPanelMode === 'do');
+        aiDocOnlyLabel.classList.toggle('hidden', aiPanelMode !== 'ask');
+        if (aiPanelMode === 'do') {
+          doContextSelected = false;
+          aiCtxCurrentBtn.classList.remove('active');
+          aiCtxRangeBtn.classList.remove('active');
+          aiCtxSearchBtn.classList.remove('active');
+          aiContextBar.textContent = 'Action mode (no document text sent)';
+        } else {
+          setAiContextMode(aiContextMode);
+        }
+      }
+
+      aiModeAskBtn.addEventListener('click', () => setAiPanelMode('ask'));
+      aiModeDoBtn.addEventListener('click', () => setAiPanelMode('do'));
+
+      aiPanelProviderSelect.addEventListener('change', async () => {
+        await window.tabBarAPI.aiSwitchProvider(aiPanelProviderSelect.value);
+      });
 
       aiCtxCurrentBtn.addEventListener('click', () => setAiContextMode('current-page'));
       aiCtxRangeBtn.addEventListener('click', () => {
@@ -612,8 +770,9 @@
         activeAssistantEl = null;
       });
 
-      async function sendAiRequest(questionText, overrideMode) {
+      async function sendAiRequest(questionText, overrideMode, overrideAiMode) {
         if (isStreaming) return;
+        const effectiveAiMode = overrideAiMode || aiPanelMode;
         const mode = overrideMode || aiContextMode;
         const rangeStr = aiRangeInput.value.trim();
         appendAiMessage('user', questionText);
@@ -621,6 +780,9 @@
         setStreamingState(true);
         const res = await window.tabBarAPI.aiAsk({
           question: questionText,
+          mode: effectiveAiMode,
+          docOnly: aiDocOnlyCheckbox.checked,
+          includeContext: effectiveAiMode === 'ask' || doContextSelected,
           contextMode: mode,
           rangeStr
         });
@@ -650,20 +812,110 @@
 
       aiSummarizeBtn.addEventListener('click', () => {
         const mode = aiContextMode === 'range' ? 'range' : 'current-page';
-        sendAiRequest('Summarize these page(s) concisely.', mode);
+        sendAiRequest('Summarize these page(s) concisely.', mode, 'ask');
       });
 
       aiExplainSelBtn.addEventListener('click', () => {
-        sendAiRequest('Explain the selected text clearly.', 'selection');
+        sendAiRequest('Explain the selected text clearly.', 'selection', 'ask');
       });
 
       aiStopBtn.addEventListener('click', () => {
         window.tabBarAPI.aiCancel();
       });
 
-      window.tabBarAPI.onAiPanelToggled(({ open, provider }) => {
+      window.tabBarAPI.onAiPanelToggled(({ open, provider, model, configuredProviders, presets }) => {
         aiPanel.classList.toggle('hidden', !open);
         aiProviderNotice.classList.toggle('hidden', provider && provider !== 'none');
+        if (presets) aiPresets = presets;
+        if (Array.isArray(configuredProviders)) {
+          aiPanelProviderSelect.innerHTML = '';
+          configuredProviders.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p;
+            opt.textContent = (aiPresets[p] && aiPresets[p].label) || p;
+            aiPanelProviderSelect.appendChild(opt);
+          });
+        }
+        aiPanelProviderSelect.value = provider || 'none';
+        aiPanelModelName.textContent = model || '';
+      });
+
+      window.tabBarAPI.onAiActionProposal(({ proposalId, say, name, args, description }) => {
+        if (activeAssistantEl && !activeAssistantEl.textContent) {
+          activeAssistantEl.remove();
+          activeAssistantEl = null;
+        }
+        const card = document.createElement('div');
+        card.className = 'ai-confirm-card';
+
+        if (say) {
+          const sayLabel = document.createElement('div');
+          sayLabel.className = 'ai-confirm-say';
+          sayLabel.textContent = `AI says: ${say}`;
+          card.appendChild(sayLabel);
+        }
+
+        const descEl = document.createElement('div');
+        descEl.className = 'ai-confirm-desc';
+        descEl.textContent = description;
+        card.appendChild(descEl);
+
+        const argsEl = document.createElement('div');
+        argsEl.className = 'ai-confirm-args';
+        argsEl.textContent = `${name}(${JSON.stringify(args)})`;
+        card.appendChild(argsEl);
+
+        const btnRow = document.createElement('div');
+        btnRow.className = 'ai-btn-row';
+        btnRow.style.justifyContent = 'flex-end';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'ai-btn';
+        cancelBtn.type = 'button';
+        cancelBtn.textContent = 'Cancel';
+
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'ai-btn active';
+        applyBtn.type = 'button';
+        applyBtn.textContent = 'Apply';
+
+        const disableCard = () => {
+          applyBtn.disabled = true;
+          cancelBtn.disabled = true;
+        };
+
+        applyBtn.addEventListener('click', async () => {
+          disableCard();
+          const res = await window.tabBarAPI.aiApplyAction(proposalId);
+          if (res && res.success) {
+            appendAiMessage('info', res.message || 'Action completed.');
+          } else {
+            appendAiMessage('error', (res && res.error) || 'Action failed.');
+          }
+        });
+
+        cancelBtn.addEventListener('click', async () => {
+          disableCard();
+          await window.tabBarAPI.aiCancelAction(proposalId);
+          appendAiMessage('info', 'Action cancelled.');
+        });
+
+        btnRow.appendChild(cancelBtn);
+        btnRow.appendChild(applyBtn);
+        card.appendChild(btnRow);
+        aiMessages.appendChild(card);
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+      });
+
+      window.tabBarAPI.onAiOpenActionLog(({ text }) => {
+        aiLogContent.textContent = text || 'No actions logged yet.';
+        window.tabBarAPI.aiSetModalOpen(true);
+        aiLogOverlay.classList.remove('hidden');
+      });
+
+      aiLogCloseBtn.addEventListener('click', () => {
+        aiLogOverlay.classList.add('hidden');
+        window.tabBarAPI.aiSetModalOpen(false);
       });
 
       window.tabBarAPI.onAiContextInfo(({ fileName, pagesLabel, usedChars, totalChars, truncated }) => {
@@ -712,10 +964,12 @@
       aiProviderSelect.addEventListener('change', () => {
         const p = aiProviderSelect.value;
         const preset = aiPresets[p];
-        if (preset) {
-          aiBaseUrlInput.value = preset.baseUrl || '';
-          aiModelInput.value = preset.model || '';
-        }
+        const saved = aiSavedProfiles[p];
+        aiBaseUrlInput.value = (saved && saved.baseUrl) || (preset && preset.baseUrl) || '';
+        aiModelInput.value = (saved && saved.model) || (preset && preset.model) || '';
+        aiApiKeyInput.value = '';
+        aiKeySavedBadge.textContent = aiKeySavedByProvider[p] ? '(key saved)' : '';
+        aiSettingsStatus.textContent = '';
         updateSettingsFormForProvider(p);
       });
 
@@ -727,13 +981,16 @@
       window.tabBarAPI.onAiOpenSettings(async () => {
         const data = await window.tabBarAPI.aiGetSettings();
         aiPresets = data.presets || {};
-        aiProviderSelect.value = data.provider || 'none';
+        aiSavedProfiles = data.profiles || {};
+        aiKeySavedByProvider = data.keySavedByProvider || {};
+        const currentProv = data.provider || 'none';
+        aiProviderSelect.value = currentProv;
         aiBaseUrlInput.value = data.baseUrl || '';
         aiModelInput.value = data.model || '';
         aiApiKeyInput.value = '';
-        aiKeySavedBadge.textContent = data.hasApiKey ? '(key saved)' : '';
+        aiKeySavedBadge.textContent = aiKeySavedByProvider[currentProv] ? '(key saved)' : '';
         aiSettingsStatus.textContent = '';
-        updateSettingsFormForProvider(aiProviderSelect.value);
+        updateSettingsFormForProvider(currentProv);
         window.tabBarAPI.aiSetModalOpen(true);
         aiSettingsOverlay.classList.remove('hidden');
       });

@@ -135,3 +135,10 @@ node verify.js test-pdfs/Dream_Textbook.pdf
 - [ ] **Test Connection**: Click `Test connection` and confirm a short reply or plain error message appears.
 - [ ] **Context Modes & Quick Actions**: Test `Use current page`, `Use page range` (e.g. `1-3`), `Search document` (shows top 3 matched pages), `Summarize page(s)`, `Explain this selection`, `Stop`, and `Clear`.
 - [ ] **Truncation & Scanned Pages**: Test a long range (> 6000 / 12000 chars) and confirm truncation notice; test a page with no selectable text and confirm `"no selectable text; OCR is not available yet"`.
+
+### 14. AI Actions & Confirmation (Phase 5B)
+- [ ] **Panel Controls**: Switch providers from the top panel dropdown without opening Settings and verify the model name updates. Toggle between `Ask` and `Do`, and test `"Answer from the document only"` (default on) on an off-topic question (one-sentence refusal, no lecturing).
+- [ ] **Do Mode Context**: In `Do` mode, send a command without pressing a context button and confirm no document text is sent; press `Use current page` and confirm context is included.
+- [ ] **Confirm Card & Apply**: Ask to rotate pages `1-2` by `90` degrees. Confirm the card shows the code-generated description, arguments, and `AI says:` separately; click `Apply` and confirm a new `(edited)` tab opens and the result is posted.
+- [ ] **Cancel & Stale Card**: Ask for an action, switch or close tabs before clicking `Apply`, and confirm `"The document changed. Ask again."` Click `Cancel` on another proposal and confirm nothing runs.
+- [ ] **Audit Log**: Open `AI > Open Action Log` and confirm `proposed`, `applied`, `cancelled`, and `rejected` entries appear read-only with no document text or keys.

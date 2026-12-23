@@ -247,7 +247,7 @@ function createAdapter(config) {
   if (preset.needsKey && !apiKey) throw new Error('Invalid API key');
 
   return {
-    async chat({ messages, signal, onToken }) {
+    async chat({ messages, signal, onToken, jsonMode = false }) {
       const combined = createCombinedSignal(signal);
       let fullText = '';
       const emit = (token) => {
@@ -260,24 +260,37 @@ function createAdapter(config) {
       try {
         if (preset.adapter === 'ollama') {
           const endpointUrl = buildEndpointUrl(baseUrl, '/api/chat');
-          const res = await fetch(endpointUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+          const makeOllamaReq = (useJson) => {
+            const bodyObj = {
               model,
               messages,
               stream: true,
               keep_alive: '2m'
-            }),
-            signal: combined.signal
-          });
+            };
+            if (useJson) bodyObj.format = 'json';
+            return fetch(endpointUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(bodyObj),
+              signal: combined.signal
+            });
+          };
+          let res = await makeOllamaReq(jsonMode);
           if (!res.ok) {
             const bodyText = await readErrorBodyText(res);
-            if (res.status === 404) {
-              const tagErr = await checkOllamaModelInstalled(baseUrl, model, combined.signal).catch(() => null);
-              if (tagErr) throw tagErr;
+            if (res.status === 400 && jsonMode) {
+              res = await makeOllamaReq(false);
+              if (!res.ok) {
+                const retryBody = await readErrorBodyText(res);
+                throw buildHttpError(res.status, endpointUrl, retryBody);
+              }
+            } else {
+              if (res.status === 404) {
+                const tagErr = await checkOllamaModelInstalled(baseUrl, model, combined.signal).catch(() => null);
+                if (tagErr) throw tagErr;
+              }
+              throw buildHttpError(res.status, endpointUrl, bodyText);
             }
-            throw buildHttpError(res.status, endpointUrl, bodyText);
           }
           await readStreamLines(res.body, (line) => {
             try {
@@ -296,26 +309,39 @@ function createAdapter(config) {
           const endpointUrl = buildEndpointUrl(baseUrl, '/chat/completions');
           const headers = { 'Content-Type': 'application/json' };
           if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
-          const res = await fetch(endpointUrl, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
+          const makeOpenAiReq = (useJson) => {
+            const bodyObj = {
               model,
               messages,
               stream: true
-            }),
-            signal: combined.signal
-          });
+            };
+            if (useJson) bodyObj.response_format = { type: 'json_object' };
+            return fetch(endpointUrl, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(bodyObj),
+              signal: combined.signal
+            });
+          };
+          let res = await makeOpenAiReq(jsonMode);
           if (!res.ok) {
             const bodyText = await readErrorBodyText(res);
-            let extraHint = '';
-            if (res.status === 404) {
-              const models = await fetchOpenAiModelList(baseUrl, apiKey, combined.signal);
-              if (models.length > 0) {
-                extraHint = `Available models: ${models.join(', ')}`;
+            if (res.status === 400 && jsonMode) {
+              res = await makeOpenAiReq(false);
+              if (!res.ok) {
+                const retryBody = await readErrorBodyText(res);
+                throw buildHttpError(res.status, endpointUrl, retryBody);
               }
+            } else {
+              let extraHint = '';
+              if (res.status === 404) {
+                const models = await fetchOpenAiModelList(baseUrl, apiKey, combined.signal);
+                if (models.length > 0) {
+                  extraHint = `Available models: ${models.join(', ')}`;
+                }
+              }
+              throw buildHttpError(res.status, endpointUrl, bodyText, extraHint);
             }
-            throw buildHttpError(res.status, endpointUrl, bodyText, extraHint);
           }
           await readStreamLines(res.body, (line) => {
             if (!line.startsWith('data:')) return;

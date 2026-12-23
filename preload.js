@@ -16,6 +16,9 @@ contextBridge.exposeInMainWorld('tabBarAPI', {
   aiTestConnection: (payload) => ipcRenderer.invoke('ai-test-connection', payload),
   aiAsk: (payload) => ipcRenderer.invoke('ai-ask', payload),
   aiCancel: () => ipcRenderer.invoke('ai-cancel'),
+  aiSwitchProvider: (provider) => ipcRenderer.invoke('ai-switch-provider', provider),
+  aiApplyAction: (proposalId) => ipcRenderer.invoke('ai-apply-action', proposalId),
+  aiCancelAction: (proposalId) => ipcRenderer.invoke('ai-cancel-action', proposalId),
   aiSetModalOpen: (isOpen) => ipcRenderer.send('ai-modal-open', Boolean(isOpen)),
   onAiPanelToggled: (callback) => {
     ipcRenderer.on('ai-panel-toggled', (event, data) => callback(data));
@@ -34,6 +37,12 @@ contextBridge.exposeInMainWorld('tabBarAPI', {
   },
   onAiContextInfo: (callback) => {
     ipcRenderer.on('ai-context-info', (event, data) => callback(data));
+  },
+  onAiActionProposal: (callback) => {
+    ipcRenderer.on('ai-action-proposal', (event, data) => callback(data));
+  },
+  onAiOpenActionLog: (callback) => {
+    ipcRenderer.on('ai-open-action-log', (event, data) => callback(data));
   }
 });
 
