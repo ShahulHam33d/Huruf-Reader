@@ -152,7 +152,13 @@ contextBridge.exposeInMainWorld('viewerAPI', {
         ipcRenderer.send(replyChannel, { success: false, error: err.message || String(err) });
       }
     });
-  }
+  },
+  onToggleRedactMode: (callback) => {
+    ipcRenderer.on('toggle-redact-mode', () => callback());
+  },
+  confirmRedact: (info) => ipcRenderer.invoke('confirm-redact', info),
+  confirmRedactExit: (info) => ipcRenderer.invoke('confirm-redact-exit', info),
+  executeRedact: (payload) => ipcRenderer.invoke('execute-redact', payload)
 });
 
 // Legacy API retained for Phase 0 compatibility

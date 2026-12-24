@@ -461,8 +461,93 @@
       flex-shrink: 0;
     }
 
-    #xfaBanner.hidden {
+    #xfaBanner.hidden,
+    #redactBar.hidden {
       display: none;
+    }
+
+    #redactBar {
+      background: #fee2e2;
+      color: #991b1b;
+      border-bottom: 1px solid #ef4444;
+      padding: 5px 12px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .redact-bar-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .redact-bar-btn {
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid #dc2626;
+      background: #ffffff;
+      color: #991b1b;
+    }
+
+    .redact-bar-btn.primary {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .redact-bar-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    html.redact-mode-active .pdfViewer .textLayer,
+    html.redact-mode-active .pdfViewer .annotationLayer {
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+
+    .redact-overlay-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      cursor: crosshair;
+      user-select: none;
+    }
+
+    .redact-box {
+      position: absolute;
+      border: 2px solid #dc2626;
+      background: rgba(220, 38, 38, 0.25);
+      box-sizing: border-box;
+      cursor: pointer;
+    }
+
+    .redact-box.selected {
+      border-color: #991b1b;
+      background: rgba(220, 38, 38, 0.4);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+    }
+
+    .redact-box-del {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid #ffffff;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 15px;
+      text-align: center;
+      cursor: pointer;
+      padding: 0;
     }
 
     .sig-tabs {
@@ -739,6 +824,16 @@
     <!-- XFA Notice Banner -->
     <div id="xfaBanner" class="hidden">
       <span>This form uses XFA and can't be filled in HurufReader. Use the Text box tool to add text.</span>
+    </div>
+
+    <!-- Redact Mode Bar -->
+    <div id="redactBar" class="hidden">
+      <span id="redactStatusText">Redact mode: drag on a page to mark areas. 0 areas on 0 pages</span>
+      <div class="redact-bar-actions">
+        <button id="redactApplyBtn" class="redact-bar-btn primary" type="button" disabled>Apply Redactions</button>
+        <button id="redactClearBtn" class="redact-bar-btn" type="button" disabled>Clear All</button>
+        <button id="redactExitBtn" class="redact-bar-btn" type="button">Exit</button>
+      </div>
     </div>
 
     <!-- Main View -->

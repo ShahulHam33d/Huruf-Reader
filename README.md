@@ -142,3 +142,9 @@ node verify.js test-pdfs/Dream_Textbook.pdf
 - [ ] **Confirm Card & Apply**: Ask to rotate pages `1-2` by `90` degrees. Confirm the card shows the code-generated description, arguments, and `AI says:` separately; click `Apply` and confirm a new `(edited)` tab opens and the result is posted.
 - [ ] **Cancel & Stale Card**: Ask for an action, switch or close tabs before clicking `Apply`, and confirm `"The document changed. Ask again."` Click `Cancel` on another proposal and confirm nothing runs.
 - [ ] **Audit Log**: Open `AI > Open Action Log` and confirm `proposed`, `applied`, `cancelled`, and `rejected` entries appear read-only with no document text or keys.
+
+### 15. Content Redaction (Phase 6B)
+- [ ] **Redact Mode**: Open `Tools > Redact Content`. Confirm the redaction bar appears, annotation tools/text selection are disabled, and dragging on a page draws red boxes that scale/scroll accurately and can be deleted with `Delete` or `×`.
+- [ ] **Exit Confirmation**: Mark a box and click `Exit`. Confirm the prompt asks `Discard marks` / `Keep editing`, and marks do not set the unsaved dot.
+- [ ] **Apply & Fail-Closed Result**: Mark sensitive text and click `Apply Redactions`. Confirm the native warning dialog appears, then a new `(redacted) <name>` tab opens marked unsaved, leaving the original file and source tab unchanged.
+- [ ] **Verify No Underlying Text**: Save the redacted PDF with `Save As` and run `node redact-verify.js <original.pdf> <redacted.pdf> "<redacted text>"`; confirm `REDACTION OK` and that redacted pages cannot be selected or searched.

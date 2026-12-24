@@ -1675,6 +1675,371 @@ if (window.viewerAPI) {
       return { success: false, error: 'Unsupported AI text request mode.' };
     });
   }
+
+  // Redact Mode UI & Render/Burn
+  const redactBar = document.getElementById('redactBar');
+  const redactStatusText = document.getElementById('redactStatusText');
+  const redactApplyBtn = document.getElementById('redactApplyBtn');
+  const redactClearBtn = document.getElementById('redactClearBtn');
+  const redactExitBtn = document.getElementById('redactExitBtn');
+
+  let redactModeActive = false;
+  let redactRegions = []; // { id, page, x, y, w, h }
+  let selectedRedactId = null;
+  let nextRedactId = 1;
+  const MAX_CANVAS_PIXELS = 16000000;
+  const MAX_REDACT_PAGES = 100;
+  const MAX_REDACT_IMAGE_BYTES = 60 * 1024 * 1024;
+
+  function updateRedactStatus() {
+    const pages = new Set(redactRegions.map(r => r.page));
+    if (redactStatusText) {
+      redactStatusText.textContent =
+        `Redact mode: drag on a page to mark areas. ${redactRegions.length} area${redactRegions.length === 1 ? '' : 's'} on ${pages.size} page${pages.size === 1 ? '' : 's'}`;
+    }
+    if (redactApplyBtn) redactApplyBtn.disabled = redactRegions.length === 0;
+    if (redactClearBtn) redactClearBtn.disabled = redactRegions.length === 0;
+  }
+
+  function setAnnotationToolbarDisabled(disabled) {
+    [undoBtn, redoBtn, modeHighlightBtn, modeFreeTextBtn, modeInkBtn, modeStampBtn, modeSignatureBtn].forEach(btn => {
+      if (btn) btn.disabled = disabled;
+    });
+  }
+
+  function renderRedactOverlays() {
+    const pageEls = viewer ? viewer.querySelectorAll('.page[data-page-number]') : [];
+    for (const pageEl of pageEls) {
+      let layer = pageEl.querySelector('.redact-overlay-layer');
+      if (!redactModeActive) {
+        if (layer) layer.remove();
+        continue;
+      }
+      const pageNum = Number(pageEl.dataset.pageNumber);
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'redact-overlay-layer';
+        attachRedactLayerEvents(layer, pageNum);
+        pageEl.appendChild(layer);
+      }
+      layer.innerHTML = '';
+      const pageMarks = redactRegions.filter(r => r.page === pageNum);
+      for (const mark of pageMarks) {
+        const box = document.createElement('div');
+        box.className = 'redact-box' + (mark.id === selectedRedactId ? ' selected' : '');
+        box.style.left = `${mark.x * 100}%`;
+        box.style.top = `${mark.y * 100}%`;
+        box.style.width = `${mark.w * 100}%`;
+        box.style.height = `${mark.h * 100}%`;
+        box.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          selectedRedactId = mark.id;
+          renderRedactOverlays();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'redact-box-del';
+        delBtn.type = 'button';
+        delBtn.textContent = '×';
+        delBtn.title = 'Remove mark';
+        delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          redactRegions = redactRegions.filter(r => r.id !== mark.id);
+          if (selectedRedactId === mark.id) selectedRedactId = null;
+          updateRedactStatus();
+          renderRedactOverlays();
+        });
+        box.appendChild(delBtn);
+        layer.appendChild(box);
+      }
+    }
+  }
+
+  function attachRedactLayerEvents(layer, pageNum) {
+    let startX = 0;
+    let startY = 0;
+    let previewEl = null;
+    let dragging = false;
+
+    layer.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !redactModeActive) return;
+      const rect = layer.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      dragging = true;
+      selectedRedactId = null;
+      startX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      startY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+      layer.setPointerCapture(e.pointerId);
+
+      previewEl = document.createElement('div');
+      previewEl.className = 'redact-box';
+      previewEl.style.left = `${(startX / rect.width) * 100}%`;
+      previewEl.style.top = `${(startY / rect.height) * 100}%`;
+      previewEl.style.width = '0%';
+      previewEl.style.height = '0%';
+      layer.appendChild(previewEl);
+    });
+
+    layer.addEventListener('pointermove', (e) => {
+      if (!dragging || !previewEl) return;
+      const rect = layer.getBoundingClientRect();
+      const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+      const left = Math.min(startX, curX);
+      const top = Math.min(startY, curY);
+      const width = Math.abs(curX - startX);
+      const height = Math.abs(curY - startY);
+      previewEl.style.left = `${(left / rect.width) * 100}%`;
+      previewEl.style.top = `${(top / rect.height) * 100}%`;
+      previewEl.style.width = `${(width / rect.width) * 100}%`;
+      previewEl.style.height = `${(height / rect.height) * 100}%`;
+    });
+
+    const finishDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      const rect = layer.getBoundingClientRect();
+      const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+      const pxW = Math.abs(curX - startX);
+      const pxH = Math.abs(curY - startY);
+      if (previewEl) {
+        previewEl.remove();
+        previewEl = null;
+      }
+      if (pxW < 4 || pxH < 4 || rect.width <= 0 || rect.height <= 0) {
+        renderRedactOverlays();
+        return;
+      }
+      const x = Math.min(startX, curX) / rect.width;
+      const y = Math.min(startY, curY) / rect.height;
+      const w = Math.min(1 - x, pxW / rect.width);
+      const h = Math.min(1 - y, pxH / rect.height);
+      const mark = { id: nextRedactId++, page: pageNum, x, y, w, h };
+      redactRegions.push(mark);
+      selectedRedactId = mark.id;
+      updateRedactStatus();
+      renderRedactOverlays();
+    };
+
+    layer.addEventListener('pointerup', finishDrag);
+    layer.addEventListener('pointercancel', finishDrag);
+  }
+
+  function enterRedactMode() {
+    if (!currentDoc) return;
+    redactModeActive = true;
+    resetToNormalMode();
+    setAnnotationToolbarDisabled(true);
+    document.documentElement.classList.add('redact-mode-active');
+    if (redactBar) redactBar.classList.remove('hidden');
+    updateRedactStatus();
+    renderRedactOverlays();
+  }
+
+  function forceExitRedactMode() {
+    redactModeActive = false;
+    redactRegions = [];
+    selectedRedactId = null;
+    document.documentElement.classList.remove('redact-mode-active');
+    if (redactBar) redactBar.classList.add('hidden');
+    setAnnotationToolbarDisabled(false);
+    renderRedactOverlays();
+  }
+
+  async function requestExitRedactMode() {
+    if (redactRegions.length > 0 && window.viewerAPI.confirmRedactExit) {
+      const res = await window.viewerAPI.confirmRedactExit({ areaCount: redactRegions.length });
+      if (!res || !res.discard) return;
+    }
+    forceExitRedactMode();
+  }
+
+  eventBus.on('pagerendered', () => {
+    if (redactModeActive) {
+      renderRedactOverlays();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!redactModeActive) return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedRedactId !== null) {
+      e.preventDefault();
+      redactRegions = redactRegions.filter(r => r.id !== selectedRedactId);
+      selectedRedactId = null;
+      updateRedactStatus();
+      renderRedactOverlays();
+    }
+  });
+
+  if (redactClearBtn) {
+    redactClearBtn.addEventListener('click', () => {
+      redactRegions = [];
+      selectedRedactId = null;
+      updateRedactStatus();
+      renderRedactOverlays();
+    });
+  }
+
+  if (redactExitBtn) {
+    redactExitBtn.addEventListener('click', requestExitRedactMode);
+  }
+
+  if (redactApplyBtn) {
+    redactApplyBtn.addEventListener('click', async () => {
+      if (!currentDoc || redactRegions.length === 0) return;
+      const markedPages = Array.from(new Set(redactRegions.map(r => r.page))).sort((a, b) => a - b);
+      if (markedPages.length > MAX_REDACT_PAGES) {
+        alert(`Too many marked pages (${markedPages.length}; maximum is ${MAX_REDACT_PAGES}).`);
+        return;
+      }
+
+      const conf = await window.viewerAPI.confirmRedact({
+        areaCount: redactRegions.length,
+        pageCount: markedPages.length
+      });
+      if (!conf || !conf.confirmed) return;
+
+      redactApplyBtn.disabled = true;
+      redactClearBtn.disabled = true;
+      redactExitBtn.disabled = true;
+
+      let tempTask = null;
+      try {
+        const committedBytes = await commitAndSaveDocument();
+        let buf = new Uint8Array(committedBytes);
+        const headerIdx = (() => {
+          for (let i = 0; i <= Math.min(1024, buf.length - 5); i++) {
+            if (buf[i] === 0x25 && buf[i + 1] === 0x50 && buf[i + 2] === 0x44 && buf[i + 3] === 0x46 && buf[i + 4] === 0x2D) {
+              return i;
+            }
+          }
+          return -1;
+        })();
+        if (headerIdx > 0) buf = buf.subarray(headerIdx);
+
+        tempTask = pdfjsLib.getDocument({
+          data: buf,
+          enableScripting: false,
+          isEvalSupported: false,
+          cMapUrl: './node_modules/pdfjs-dist/cmaps/',
+          cMapPacked: true,
+          standardFontDataUrl: './node_modules/pdfjs-dist/standard_fonts/'
+        });
+        const tempDoc = await tempTask.promise;
+
+        const pageImages = [];
+        let totalImageBytes = 0;
+
+        for (const pageNum of markedPages) {
+          const page = await tempDoc.getPage(pageNum);
+          const baseViewport = page.getViewport({ scale: 1.0 });
+          const widthPt = baseViewport.width;
+          const heightPt = baseViewport.height;
+
+          let scale = 200 / 72;
+          let viewport = page.getViewport({ scale });
+          if (viewport.width * viewport.height > MAX_CANVAS_PIXELS) {
+            const factor = Math.sqrt(MAX_CANVAS_PIXELS / (viewport.width * viewport.height));
+            scale *= factor;
+            viewport = page.getViewport({ scale });
+            console.log(`[redact] Reduced scale on page ${pageNum} to ${scale.toFixed(3)} to stay within 16M pixels.`);
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(viewport.width));
+          canvas.height = Math.max(1, Math.round(viewport.height));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+          try {
+            await page.render({
+              canvasContext: ctx,
+              viewport,
+              annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
+              intent: 'display'
+            }).promise;
+
+            const marksOnPage = redactRegions.filter(r => r.page === pageNum);
+            for (const m of marksOnPage) {
+              const rx = Math.max(0, Math.floor(m.x * canvas.width) - 1);
+              const ry = Math.max(0, Math.floor(m.y * canvas.height) - 1);
+              const rx2 = Math.min(canvas.width, Math.ceil((m.x + m.w) * canvas.width) + 1);
+              const ry2 = Math.min(canvas.height, Math.ceil((m.y + m.h) * canvas.height) + 1);
+              const rw = Math.max(1, rx2 - rx);
+              const rh = Math.max(1, ry2 - ry);
+
+              ctx.fillStyle = '#000000';
+              ctx.fillRect(rx, ry, rw, rh);
+
+              // Self-check burned pixels at center and 4 corners
+              const samplePts = [
+                [rx + Math.floor(rw / 2), ry + Math.floor(rh / 2)],
+                [rx, ry],
+                [rx + rw - 1, ry],
+                [rx, ry + rh - 1],
+                [rx + rw - 1, ry + rh - 1]
+              ];
+              for (const [sx, sy] of samplePts) {
+                const px = ctx.getImageData(sx, sy, 1, 1).data;
+                if (px[0] !== 0 || px[1] !== 0 || px[2] !== 0 || px[3] !== 255) {
+                  throw new Error(`Pixel burn self-check failed on page ${pageNum} at (${sx},${sy}).`);
+                }
+              }
+            }
+
+            const jpegBlob = await new Promise((resolve, reject) => {
+              canvas.toBlob((blob) => {
+                if (blob) resolve(blob);
+                else reject(new Error(`Failed to encode JPEG for page ${pageNum}.`));
+              }, 'image/jpeg', 0.92);
+            });
+            const jpegArr = new Uint8Array(await jpegBlob.arrayBuffer());
+            totalImageBytes += jpegArr.length;
+            if (totalImageBytes > MAX_REDACT_IMAGE_BYTES) {
+              throw new Error('Redacted image data exceeds the 60 MB limit.');
+            }
+            pageImages.push({
+              pageNumber: pageNum,
+              jpegBytes: Array.from(jpegArr),
+              widthPt,
+              heightPt
+            });
+          } finally {
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+        }
+
+        const payloadRegions = redactRegions.map(({ page, x, y, w, h }) => ({ page, x, y, w, h }));
+        const res = await window.viewerAPI.executeRedact({ regions: payloadRegions, pageImages });
+        if (res && res.success) {
+          forceExitRedactMode();
+        }
+      } catch (err) {
+        console.error('Redaction render/burn error:', err);
+        alert(`Redaction failed: ${err.message || err}`);
+      } finally {
+        if (tempTask) {
+          try { await tempTask.destroy(); } catch (_) {}
+        }
+        if (redactModeActive) {
+          updateRedactStatus();
+          if (redactExitBtn) redactExitBtn.disabled = false;
+        }
+      }
+    });
+  }
+
+  if (window.viewerAPI.onToggleRedactMode) {
+    window.viewerAPI.onToggleRedactMode(() => {
+      if (redactModeActive) {
+        requestExitRedactMode();
+      } else {
+        enterRedactMode();
+      }
+    });
+  }
 }
 
 (function initSignatureModal() {

@@ -11,6 +11,8 @@
  * - setAnnotationMode(tabId: string, mode: number)
  */
 
+const redact = require('./redact');
+
 let ctx = null;
 
 // Supported annotation editor modes (NONE: 0 plus the five active modes)
@@ -339,6 +341,25 @@ async function setFormField(tabId, fieldName, value) {
   return await ctx.setFormField(targetId, fieldName.trim(), value);
 }
 
+/**
+ * Redact marked regions in a tab's PDF into a new "(redacted) <name>" tab.
+ * @param {string} [tabId]
+ * @param {Array<{page: number, x: number, y: number, w: number, h: number}>} regions
+ * @param {Array<{pageNumber: number, jpegBytes: Uint8Array|Buffer, widthPt: number, heightPt: number}>} [pageImages]
+ * @returns {Promise<{success: boolean, error?: string}>}
+ */
+async function redactPages(tabId, regions, pageImages) {
+  if (!ctx || !ctx.redactPages) return { success: false, error: 'Not initialized' };
+  const targetId = typeof tabId === 'string' && tabId ? tabId : ctx.getActiveTabId();
+  if (!targetId) return { success: false, error: 'No active tab' };
+  try {
+    redact.validateRegions(regions);
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+  return await ctx.redactPages(targetId, regions, pageImages);
+}
+
 module.exports = {
   initCommands,
   openFile,
@@ -359,6 +380,7 @@ module.exports = {
   reorderPages,
   movePages,
   listFormFields,
-  setFormField
+  setFormField,
+  redactPages
 };
 

@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const commands = require('./commands');
 const pageops = require('./pageops');
+const redact = require('./redact');
 const aiProviders = require('./ai-providers');
 const aiActions = require('./ai-actions');
 
@@ -852,6 +853,7 @@ commands.initCommands({
   movePages: movePagesTab,
   listFormFields: listFormFieldsTab,
   setFormField: setFormFieldTab,
+  redactPages: redactPagesTab,
   getActiveTabId: () => activeTabId
 });
 
@@ -973,6 +975,15 @@ function updateMenu() {
         {
           label: 'Split Document...',
           click: () => openPageOpsModal('split')
+        }
+      ]
+    },
+    {
+      label: 'Tools',
+      submenu: [
+        {
+          label: 'Redact Content',
+          click: () => toggleRedactModeOnActiveTab()
         }
       ]
     },
@@ -1825,6 +1836,111 @@ async function setFormFieldTab(tabId, fieldName, value) {
   if (!tab) return { success: false, error: 'Tab not found.' };
   return await requestTabFormAction(tab, 'request-set-form-field', { fieldName, value });
 }
+
+function toggleRedactModeOnActiveTab() {
+  if (!activeTabId) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      dialog.showErrorBox('No Document Open', 'Open a PDF document first to use Redact Content.');
+    }
+    return;
+  }
+  const tab = tabs.find(t => t.id === activeTabId);
+  if (tab && tab.view && !tab.view.webContents.isDestroyed()) {
+    tab.view.webContents.send('toggle-redact-mode');
+  }
+}
+
+async function redactPagesTab(tabId, regions, pageImages) {
+  const tab = tabs.find(t => t.id === tabId);
+  if (!tab) return { success: false, error: 'Tab not found.' };
+
+  let sourceBytes;
+  try {
+    sourceBytes = await requestTabBytes(tab);
+  } catch (err) {
+    console.error(`Failed to read bytes from tab "${tab.fileName}":`, err);
+    dialog.showErrorBox('Redaction Error', `Could not read "${tab.fileName}" for redaction.`);
+    return { success: false, error: err.message };
+  }
+
+  let validated;
+  let resultBytes;
+  try {
+    const trimmed = pageops.trimJunkBytes(sourceBytes);
+    const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(trimmed), isEvalSupported: false });
+    const doc = await loadingTask.promise;
+    const totalPages = doc.numPages;
+    await loadingTask.destroy();
+
+    validated = redact.validateRegions(regions, totalPages);
+    resultBytes = await redact.redactPages(trimmed, pageImages);
+    await redact.selfCheckRedactedPdf(resultBytes, validated.markedPages);
+  } catch (err) {
+    console.error(`Redaction failed for "${tab.fileName}":`, err);
+    dialog.showErrorBox(
+      'Redaction Error',
+      `HurufReader could not redact "${tab.fileName}". No redacted document was created.\n\n${err.message}`
+    );
+    return { success: false, error: err.message };
+  }
+
+  const cleanSourceName = (tab.fileName || 'document.pdf')
+    .replace(/^\(edited\)\s+/i, '')
+    .replace(/^\(redacted\)\s+/i, '')
+    .replace(/^\(recovered\)\s+/i, '');
+  await openEditedBuffer(tab, resultBytes, { fileName: `(redacted) ${cleanSourceName}` });
+  return { success: true };
+}
+
+ipcMain.handle('confirm-redact', async (event, info) => {
+  const senderTab = tabs.find(t => t.view && t.view.webContents === event.sender) ||
+                    tabs.find(t => t.id === activeTabId);
+  const name = senderTab ? senderTab.fileName : 'document.pdf';
+  const areaCount = info && typeof info.areaCount === 'number' ? info.areaCount : 0;
+  const pageCount = info && typeof info.pageCount === 'number' ? info.pageCount : 0;
+
+  const choice = await dialog.showMessageBox(mainWindow, {
+    type: 'warning',
+    buttons: ['Apply', 'Cancel'],
+    defaultId: 0,
+    cancelId: 1,
+    title: 'Confirm Redaction',
+    message: `Redact ${areaCount} area${areaCount === 1 ? '' : 's'} on ${pageCount} page${pageCount === 1 ? '' : 's'} of ${name}?`,
+    detail: 'The marked pages become images: their text can no longer be selected or searched. The original file is not changed. A new tab opens; use Save As to keep it.'
+  });
+  return { confirmed: choice.response === 0 };
+});
+
+ipcMain.handle('confirm-redact-exit', async (event, info) => {
+  const areaCount = info && typeof info.areaCount === 'number' ? info.areaCount : 0;
+  const choice = await dialog.showMessageBox(mainWindow, {
+    type: 'question',
+    buttons: ['Discard marks', 'Keep editing'],
+    defaultId: 1,
+    cancelId: 1,
+    title: 'Exit Redact Mode',
+    message: `Discard ${areaCount} marked redaction area${areaCount === 1 ? '' : 's'}?`
+  });
+  return { discard: choice.response === 0 };
+});
+
+ipcMain.handle('execute-redact', async (event, payload) => {
+  const senderTab = tabs.find(t => t.view && t.view.webContents === event.sender) ||
+                    tabs.find(t => t.id === activeTabId);
+  if (!senderTab || !payload || typeof payload !== 'object') {
+    return { success: false, error: 'Invalid redaction request.' };
+  }
+  const pageImages = Array.isArray(payload.pageImages)
+    ? payload.pageImages.map(img => ({
+        pageNumber: img.pageNumber,
+        jpegBytes: Buffer.from(img.jpegBytes),
+        widthPt: img.widthPt,
+        heightPt: img.heightPt
+      }))
+    : [];
+  return await commands.redactPages(senderTab.id, payload.regions, pageImages);
+});
 
 ipcMain.handle('list-form-fields', async (event, tabId) => {
   const senderTab = tabs.find(t => t.view && t.view.webContents === event.sender);
