@@ -360,6 +360,47 @@ async function redactPages(tabId, regions, pageImages) {
   return await ctx.redactPages(targetId, regions, pageImages);
 }
 
+/**
+ * Open a file from the recent-files list (verifies path is in recent list first).
+ * @param {string} filePath
+ * @returns {Promise<boolean>}
+ */
+async function openRecent(filePath) {
+  if (!ctx || !ctx.isRecentPath) return false;
+  if (typeof filePath !== 'string' || !filePath.trim()) return false;
+  if (!ctx.isRecentPath(filePath)) return false;
+  return await openFile(filePath);
+}
+
+/**
+ * Clear all entries from the recent-files list.
+ * @returns {boolean}
+ */
+function clearRecent() {
+  if (!ctx || !ctx.clearRecent) return false;
+  return ctx.clearRecent();
+}
+
+/**
+ * Remove a single path from the recent-files list.
+ * @param {string} filePath
+ * @returns {boolean}
+ */
+function removeRecent(filePath) {
+  if (!ctx || !ctx.removeRecent || typeof filePath !== 'string' || !filePath.trim()) return false;
+  return ctx.removeRecent(filePath);
+}
+
+/**
+ * Toggle the starred flag on a recent-files entry.
+ * @param {string} filePath
+ * @returns {boolean}
+ */
+function toggleStar(filePath) {
+  if (!ctx || !ctx.toggleStar || typeof filePath !== 'string' || !filePath.trim()) return false;
+  return ctx.toggleStar(filePath);
+}
+
 module.exports = {
   initCommands,
   openFile,
@@ -381,6 +422,10 @@ module.exports = {
   movePages,
   listFormFields,
   setFormField,
-  redactPages
+  redactPages,
+  openRecent,
+  clearRecent,
+  removeRecent,
+  toggleStar
 };
 

@@ -6,9 +6,11 @@ const pageops = require('./pageops');
 const redact = require('./redact');
 const aiProviders = require('./ai-providers');
 const aiActions = require('./ai-actions');
+const { createRecentStore } = require('./recent-store');
 
 const TAB_BAR_HEIGHT = 40;
 const AI_PANEL_WIDTH = 360;
+const HOME_TAB_ID = '__home__';
 let mainWindow = null;
 let aiPanelOpen = false;
 let aiModalOpen = false;
@@ -17,11 +19,13 @@ const pendingAiProposals = new Map();
 
 // Tab state: [ { id, filePath, fileName, view, modified } ]
 let tabs = [];
-let activeTabId = null;
+let activeTabId = HOME_TAB_ID;
 
 // Settings persistence
 const settingsPath = path.join(app.getPath('userData'), 'settings.json');
 const aiActionLogPath = path.join(app.getPath('userData'), 'ai-actions.log');
+const recentStorePath = path.join(app.getPath('userData'), 'recent.json');
+const recentStore = createRecentStore(recentStorePath);
 let settings = loadSettings();
 
 // Recovery storage
@@ -320,7 +324,7 @@ function loadSettings() {
     console.error('Error loading settings:', err);
   }
   return {
-    darkMode: false,
+    darkMode: true,
     invertColors: false,
     highlightFormFields: false,
     ai: { provider: 'none', baseUrl: '', model: '' },
@@ -465,6 +469,11 @@ function updateActiveTabBounds() {
   }
 }
 
+function broadcastRecent() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send('recent-updated', recentStore.list());
+}
+
 function sendTabsState() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const summary = tabs.map(t => ({
@@ -476,15 +485,32 @@ function sendTabsState() {
   }));
   mainWindow.webContents.send('tabs-updated', {
     tabs: summary,
-    activeTabId
+    activeTabId: activeTabId || HOME_TAB_ID
   });
 }
 
 function switchTab(tabId) {
-  const targetTab = tabs.find(t => t.id === tabId);
-  if (!targetTab) return;
+  if (tabId === HOME_TAB_ID) {
+    if (activeTabId && activeTabId !== HOME_TAB_ID) {
+      const prevTab = tabs.find(t => t.id === activeTabId);
+      if (prevTab && prevTab.view && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.contentView.removeChildView(prevTab.view);
+      }
+    }
+    activeTabId = HOME_TAB_ID;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setTitle('HurufReader');
+    }
+    updateMenu();
+    sendTabsState();
+    broadcastRecent();
+    return true;
+  }
 
-  if (activeTabId && activeTabId !== tabId) {
+  const targetTab = tabs.find(t => t.id === tabId);
+  if (!targetTab) return false;
+
+  if (activeTabId && activeTabId !== HOME_TAB_ID && activeTabId !== tabId) {
     const prevTab = tabs.find(t => t.id === activeTabId);
     if (prevTab && prevTab.view) {
       mainWindow.contentView.removeChildView(prevTab.view);
@@ -495,21 +521,25 @@ function switchTab(tabId) {
   mainWindow.contentView.addChildView(targetTab.view);
   targetTab.view.setBounds(getTabBounds());
   mainWindow.setTitle(`${targetTab.fileName} - HurufReader`);
+  updateMenu();
   sendTabsState();
+  return true;
 }
 
 function switchNextTab() {
-  if (tabs.length <= 1) return;
-  const currentIndex = tabs.findIndex(t => t.id === activeTabId);
-  const nextIndex = (currentIndex + 1) % tabs.length;
-  switchTab(tabs[nextIndex].id);
+  const order = [HOME_TAB_ID, ...tabs.map(t => t.id)];
+  if (order.length <= 1) return;
+  const currentIndex = order.indexOf(activeTabId);
+  const nextIndex = (currentIndex + 1) % order.length;
+  switchTab(order[nextIndex]);
 }
 
 function switchPrevTab() {
-  if (tabs.length <= 1) return;
-  const currentIndex = tabs.findIndex(t => t.id === activeTabId);
-  const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-  switchTab(tabs[prevIndex].id);
+  const order = [HOME_TAB_ID, ...tabs.map(t => t.id)];
+  if (order.length <= 1) return;
+  const currentIndex = order.indexOf(activeTabId);
+  const prevIndex = (currentIndex - 1 + order.length) % order.length;
+  switchTab(order[prevIndex]);
 }
 
 async function requestSaveTab(tab) {
@@ -562,6 +592,7 @@ async function requestCommitTab(tab) {
 }
 
 async function closeTab(tabId) {
+  if (tabId === HOME_TAB_ID) return false;
   const tab = tabs.find(t => t.id === tabId);
   if (!tab) return false;
 
@@ -610,14 +641,17 @@ async function closeTab(tabId) {
   tabs.splice(tabIndex, 1);
 
   if (tabs.length === 0) {
-    activeTabId = null;
+    activeTabId = HOME_TAB_ID;
     mainWindow.setTitle('HurufReader');
+    updateMenu();
+    sendTabsState();
+    broadcastRecent();
   } else if (activeTabId === tabId) {
     const nextIndex = Math.min(tabIndex, tabs.length - 1);
     switchTab(tabs[nextIndex].id);
+  } else {
+    sendTabsState();
   }
-
-  sendTabsState();
   return true;
 }
 
@@ -763,6 +797,8 @@ async function openPDFPath(selectedPath) {
     });
   });
 
+  recentStore.add(selectedPath);
+  broadcastRecent();
   switchTab(tabId);
 }
 
@@ -854,7 +890,23 @@ commands.initCommands({
   listFormFields: listFormFieldsTab,
   setFormField: setFormFieldTab,
   redactPages: redactPagesTab,
-  getActiveTabId: () => activeTabId
+  isRecentPath: (fp) => recentStore.has(fp),
+  clearRecent: () => {
+    recentStore.clear();
+    broadcastRecent();
+    return true;
+  },
+  removeRecent: (fp) => {
+    recentStore.remove(fp);
+    broadcastRecent();
+    return true;
+  },
+  toggleStar: (fp) => {
+    recentStore.toggleStar(fp);
+    broadcastRecent();
+    return true;
+  },
+  getActiveTabId: () => (activeTabId === HOME_TAB_ID ? null : activeTabId)
 });
 
 function toggleDarkMode(forceVal) {
@@ -882,6 +934,7 @@ function toggleHighlightFormFields(forceVal) {
 }
 
 function updateMenu() {
+  const hasDoc = Boolean(activeTabId && activeTabId !== HOME_TAB_ID && tabs.some(t => t.id === activeTabId));
   const menuTemplate = [
     {
       label: 'File',
@@ -894,11 +947,13 @@ function updateMenu() {
         {
           label: 'Save As...',
           accelerator: 'Ctrl+Shift+S',
+          enabled: hasDoc,
           click: () => commands.saveAs()
         },
         {
           label: 'Close Tab',
           accelerator: 'Ctrl+W',
+          enabled: hasDoc,
           click: () => commands.closeTab()
         },
         { type: 'separator' },
@@ -953,27 +1008,33 @@ function updateMenu() {
       submenu: [
         {
           label: 'Extract Pages...',
+          enabled: hasDoc,
           click: () => openPageOpsModal('extract')
         },
         {
           label: 'Delete Pages...',
+          enabled: hasDoc,
           click: () => openPageOpsModal('delete')
         },
         {
           label: 'Rotate Pages...',
+          enabled: hasDoc,
           click: () => openPageOpsModal('rotate')
         },
         {
           label: 'Move Pages...',
+          enabled: hasDoc,
           click: () => openPageOpsModal('move')
         },
         { type: 'separator' },
         {
           label: 'Merge Documents...',
+          enabled: hasDoc,
           click: () => openPageOpsModal('merge')
         },
         {
           label: 'Split Document...',
+          enabled: hasDoc,
           click: () => openPageOpsModal('split')
         }
       ]
@@ -983,6 +1044,7 @@ function updateMenu() {
       submenu: [
         {
           label: 'Redact Content',
+          enabled: hasDoc,
           click: () => toggleRedactModeOnActiveTab()
         }
       ]
@@ -1027,10 +1089,15 @@ function updateMenu() {
 }
 
 function createWindow() {
+  const iconIco = path.join(__dirname, 'assets', 'icon.ico');
+  const iconPng = path.join(__dirname, 'assets', 'icon.png');
+  const appIcon = fs.existsSync(iconIco) ? iconIco : (fs.existsSync(iconPng) ? iconPng : undefined);
+
   mainWindow = new BrowserWindow({
     width: 1100,
     height: 850,
     title: 'HurufReader',
+    icon: appIcon,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -1085,6 +1152,7 @@ function createWindow() {
   mainWindow.webContents.on('did-finish-load', async () => {
     broadcastTheme();
     sendTabsState();
+    broadcastRecent();
     await checkRecoveryOnStartup();
   });
 
@@ -1566,7 +1634,7 @@ async function openEditedBuffer(sourceTab, newBytes, options = {}) {
 }
 
 function openPageOpsModal(op) {
-  if (!activeTabId) {
+  if (!activeTabId || activeTabId === HOME_TAB_ID) {
     if (mainWindow && !mainWindow.isDestroyed()) {
       dialog.showErrorBox('No Document Open', 'Open a PDF document first to use page operations.');
     }
@@ -2478,6 +2546,26 @@ ipcMain.handle('ai-ask', async (event, payload) => {
       activeAiAbortController = null;
     }
   }
+});
+
+ipcMain.handle('recent-list', async () => {
+  return recentStore.list();
+});
+
+ipcMain.handle('recent-open', async (event, filePath) => {
+  return await commands.openRecent(filePath);
+});
+
+ipcMain.handle('recent-remove', async (event, filePath) => {
+  return commands.removeRecent(filePath);
+});
+
+ipcMain.handle('recent-clear', async () => {
+  return commands.clearRecent();
+});
+
+ipcMain.handle('recent-toggle-star', async (event, filePath) => {
+  return commands.toggleStar(filePath);
 });
 
 app.whenReady().then(() => {

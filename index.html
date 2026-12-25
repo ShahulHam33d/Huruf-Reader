@@ -5,33 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HurufReader</title>
   <style>
+    /* Design Tokens — Dark default, palette derived from assets/icon.png */
     :root {
-      --tab-bar-bg: #e1e4e8;
-      --tab-bg: #d1d5db;
-      --tab-text: #24292e;
-      --tab-active-bg: #ffffff;
-      --tab-active-text: #000000;
-      --tab-border: #c0c4c8;
-      --window-bg: #525659;
-      --empty-title: #e5e7eb;
-      --empty-desc: #9ca3af;
-      --btn-hover: #b0b5bc;
-      --dot-color: #e53e3e;
+      --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+
+      --text-xs: 11px;
+      --text-sm: 12px;
+      --text-base: 13px;
+      --text-lg: 16px;
+      --text-xl: 22px;
+
+      --bg-app: #121214;
+      --bg-surface: #1a1a1e;
+      --bg-elevated: #242429;
+      --bg-hover: #2e2e35;
+      --border: #32323a;
+
+      --text-primary: #f3f4f6;
+      --text-secondary: #a8acb8;
+      --text-inverse: #ffffff;
+
+      --accent: #c81e24;
+      --accent-hover: #a5181d;
+      --accent-soft: rgba(200, 30, 36, 0.16);
+      --accent-text: #f87171;
+      --focus-ring: #f87171;
+      --dot-color: #f87171;
+      --warn-text: #fbbf24;
+      --error-text: #f87171;
+      --error-bg: rgba(248, 113, 113, 0.14);
     }
 
-    html.dark-theme {
-      --tab-bar-bg: #1e1e1e;
-      --tab-bg: #2d2d2d;
-      --tab-text: #cccccc;
-      --tab-active-bg: #3c3c3c;
-      --tab-active-text: #ffffff;
-      --tab-border: #181818;
-      --window-bg: #252526;
-      --empty-title: #e0e0e0;
-      --empty-desc: #888888;
-      --btn-hover: #4a4a4a;
-      --dot-color: #fc8181;
+    html.light-theme {
+      --bg-app: #f6f6f7;
+      --bg-surface: #ececef;
+      --bg-elevated: #ffffff;
+      --bg-hover: #e2e2e7;
+      --border: #d0d0d7;
+
+      --text-primary: #18181b;
+      --text-secondary: #52525b;
+      --text-inverse: #ffffff;
+
+      --accent: #b91c22;
+      --accent-hover: #99161b;
+      --accent-soft: rgba(185, 28, 34, 0.10);
+      --accent-text: #b91c22;
+      --focus-ring: #b91c22;
+      --dot-color: #b91c22;
+      --warn-text: #92400e;
+      --error-text: #991b1b;
+      --error-bg: rgba(185, 28, 34, 0.10);
     }
+
+    * { box-sizing: border-box; }
 
     html, body {
       margin: 0;
@@ -39,35 +76,45 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: var(--window-bg);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: var(--text-base);
       user-select: none;
     }
 
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    .tab-item:focus-visible,
+    .recent-row:focus-visible,
+    .recent-card:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+
+    /* Tab Bar */
     #tabBar {
       height: 40px;
-      background-color: var(--tab-bar-bg);
+      background-color: var(--bg-surface);
       display: flex;
-      align-items: center;
-      border-bottom: 1px solid var(--tab-border);
-      box-sizing: border-box;
-      padding: 0 4px;
+      align-items: flex-end;
+      border-bottom: 1px solid var(--border);
+      padding: 0 var(--space-2);
+      gap: var(--space-1);
       overflow-x: auto;
       overflow-y: hidden;
     }
 
-    #tabBar::-webkit-scrollbar {
-      height: 3px;
-    }
-    #tabBar::-webkit-scrollbar-thumb {
-      background: var(--btn-hover);
-    }
+    #tabBar::-webkit-scrollbar { height: 3px; }
+    #tabBar::-webkit-scrollbar-thumb { background: var(--border); }
 
     #tabsContainer {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       height: 100%;
-      gap: 2px;
+      gap: var(--space-1);
       flex-shrink: 0;
     }
 
@@ -76,32 +123,52 @@
       align-items: center;
       height: 32px;
       max-width: 220px;
-      min-width: 100px;
-      padding: 0 8px 0 10px;
-      background-color: var(--tab-bg);
-      color: var(--tab-text);
-      border-radius: 4px 4px 0 0;
-      font-size: 13px;
+      min-width: 96px;
+      padding: 0 var(--space-2) 0 10px;
+      background-color: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      font-size: var(--text-base);
       cursor: pointer;
-      border: 1px solid var(--tab-border);
+      border: 1px solid transparent;
       border-bottom: none;
-      box-sizing: border-box;
-      transition: background-color 0.15s ease;
+      position: relative;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .tab-item.home-tab {
+      min-width: 40px;
+      max-width: 40px;
+      padding: 0;
+      justify-content: center;
     }
 
     .tab-item:hover {
-      background-color: var(--btn-hover);
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
     }
 
     .tab-item.active {
-      background-color: var(--tab-active-bg);
-      color: var(--tab-active-text);
-      font-weight: 500;
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    .tab-item.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
     }
 
     .tab-dot {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background-color: var(--dot-color);
       margin-right: 6px;
@@ -109,9 +176,7 @@
       display: none;
     }
 
-    .tab-item.modified .tab-dot {
-      display: inline-block;
-    }
+    .tab-item.modified .tab-dot { display: inline-block; }
 
     .tab-title {
       flex: 1;
@@ -128,125 +193,493 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 3px;
+      border-radius: 4px;
       font-size: 14px;
       line-height: 1;
-      color: inherit;
+      color: var(--text-secondary);
       cursor: pointer;
-      opacity: 0.7;
+      opacity: 0;
+      transition: opacity 0.12s ease, background-color 0.12s ease;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .tab-item:hover .tab-close,
+    .tab-item.active .tab-close,
+    .tab-close:focus-visible {
+      opacity: 1;
     }
 
     .tab-close:hover {
-      opacity: 1;
-      background-color: rgba(0, 0, 0, 0.15);
-    }
-
-    html.dark-theme .tab-close:hover {
-      background-color: rgba(255, 255, 255, 0.2);
+      color: var(--text-primary);
+      background-color: var(--bg-hover);
     }
 
     #newTabBtn {
       width: 28px;
       height: 28px;
-      margin-left: 6px;
+      margin: 0 0 4px 2px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: none;
+      background: transparent;
       border: none;
-      border-radius: 4px;
+      border-radius: var(--radius-sm);
       font-size: 18px;
-      color: var(--tab-text);
+      color: var(--text-secondary);
       cursor: pointer;
       flex-shrink: 0;
     }
 
     #newTabBtn:hover {
-      background-color: var(--btn-hover);
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
     }
 
-    #emptyState {
-      position: absolute;
-      top: calc(50% + 20px);
-      left: 50%;
-      transform: translate(-50%, -50%);
-      color: var(--empty-title);
-      text-align: center;
-      pointer-events: none;
+    /* Home Screen */
+    #homeView {
+      position: fixed;
+      top: 40px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      overflow: hidden;
     }
 
-    #emptyState h2 {
-      margin: 0 0 8px 0;
+    #homeView.ai-panel-open { right: 360px; }
+
+    #homeSidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: var(--space-4) var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .home-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: 0 var(--space-2);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .home-brand-logo {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      image-rendering: auto;
+      object-fit: contain;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--accent);
+      background-color: var(--accent);
+      color: var(--text-inverse);
+      font-family: inherit;
+      font-size: var(--text-base);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .btn-primary:hover { background-color: var(--accent-hover); }
+
+    .home-nav {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+
+    .home-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      width: 100%;
+      padding: var(--space-2) var(--space-3);
+      border: none;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: var(--text-base);
       font-weight: 500;
-      font-size: 22px;
+      cursor: pointer;
+      text-align: left;
     }
 
-    #emptyState p {
+    .home-nav-btn:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .home-nav-btn.active {
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    #homeMain {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding: var(--space-5);
+      overflow-y: auto;
+      overflow-x: hidden;
+      gap: var(--space-4);
+    }
+
+    .home-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .home-header h1 {
       margin: 0;
-      font-size: 15px;
-      color: var(--empty-desc);
+      font-size: var(--text-xl);
+      font-weight: 600;
+      letter-spacing: -0.02em;
     }
 
-    /* AI Side Panel */
+    .home-toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+
+    #homeSearchInput {
+      flex: 1;
+      min-width: 180px;
+      height: 34px;
+      padding: 0 var(--space-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--text-base);
+    }
+
+    #homeSearchInput::placeholder { color: var(--text-secondary); }
+
+    .view-toggle-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background-color: var(--bg-elevated);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.active {
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    /* Recent Table */
+    .recent-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .recent-table th {
+      text-align: left;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      padding: var(--space-2) var(--space-3);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .col-name { width: auto; }
+    .col-opened { width: 150px; }
+    .col-size { width: 90px; }
+    .col-actions { width: 76px; text-align: right; }
+
+    .recent-row {
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.1s ease;
+    }
+
+    .recent-row:hover { background-color: var(--bg-elevated); }
+    .recent-row.missing { opacity: 0.65; }
+
+    .recent-row td {
+      padding: 10px var(--space-3);
+      vertical-align: middle;
+    }
+
+    .doc-cell {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .doc-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .doc-name {
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-folder {
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .row-meta-text {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .row-icon-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+    }
+
+    .row-icon-btn:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .row-icon-btn.starred { color: #f59e0b; }
+
+    /* Recent Grid */
+    .recent-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .recent-card {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      cursor: pointer;
+      min-width: 0;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .recent-card:hover {
+      border-color: var(--accent-text);
+      background-color: var(--bg-hover);
+    }
+
+    .recent-card.missing { opacity: 0.65; }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      margin-top: auto;
+    }
+
+    #homeEmpty {
+      padding: 48px var(--space-4);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-3);
+      color: var(--text-secondary);
+    }
+
+    #homeEmpty h2 {
+      margin: 0;
+      font-size: var(--text-lg);
+      color: var(--text-primary);
+    }
+
+    #homeFooter {
+      margin-top: auto;
+      padding-top: var(--space-3);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: var(--text-sm);
+      cursor: pointer;
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+    }
+
+    .link-btn:hover {
+      color: var(--text-primary);
+      text-decoration: underline;
+    }
+
+    /* Responsive: collapse sidebar to icons & drop Size column at narrow width / 1366x768 */
+    @media (max-width: 1000px) {
+      #homeSidebar {
+        width: 64px;
+        padding: var(--space-3) var(--space-2);
+        align-items: center;
+      }
+      .home-brand span,
+      .btn-primary .btn-label,
+      .home-nav-btn span {
+        display: none;
+      }
+      .home-nav-btn {
+        justify-content: center;
+        padding: var(--space-2);
+      }
+      .btn-primary {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+      }
+      .col-size,
+      .cell-size {
+        display: none;
+      }
+      #homeMain { padding: var(--space-4); }
+    }
+
+    /* AI Side Panel & Modals (token-styled) */
     #aiPanel {
       position: fixed;
       top: 40px;
       right: 0;
       bottom: 0;
       width: 360px;
-      background-color: var(--tab-bar-bg);
-      color: var(--tab-text);
-      border-left: 1px solid var(--tab-border);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      box-sizing: border-box;
       z-index: 20;
     }
 
     #aiPanel.hidden,
     #aiSettingsOverlay.hidden,
     #aiLogOverlay.hidden,
+    #homeView.hidden,
     .hidden {
       display: none !important;
     }
 
     .ai-confirm-card {
       padding: 10px;
-      border-radius: 6px;
-      border: 1px solid #3b82f6;
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
-      font-size: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--accent-text);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: var(--text-sm);
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
     .ai-confirm-say {
-      font-size: 12px;
-      opacity: 0.9;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
       white-space: pre-wrap;
     }
 
     .ai-confirm-desc {
       font-weight: 600;
-      font-size: 13px;
+      font-size: var(--text-base);
     }
 
     .ai-confirm-args {
-      font-family: monospace;
-      font-size: 11px;
-      opacity: 0.85;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
       word-break: break-word;
     }
 
     .ai-top-bar {
       padding: 6px 10px;
-      border-bottom: 1px solid var(--tab-border);
+      border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 6px;
-      font-size: 12px;
+      font-size: var(--text-sm);
     }
 
     .ai-top-row {
@@ -258,18 +691,19 @@
 
     #aiPanelProviderSelect {
       flex: 1;
-      height: 24px;
-      font-size: 12px;
-      border: 1px solid var(--tab-border);
-      border-radius: 4px;
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
+      height: 26px;
+      font-size: var(--text-sm);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
     }
 
-    #aiLogOverlay {
+    #aiLogOverlay,
+    #aiSettingsOverlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(0, 0, 0, 0.65);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -280,42 +714,42 @@
       width: 100%;
       height: 280px;
       overflow: auto;
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
-      border: 1px solid var(--tab-border);
-      border-radius: 4px;
-      padding: 8px;
-      font-family: monospace;
-      font-size: 11px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-2);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
       white-space: pre-wrap;
-      box-sizing: border-box;
       user-select: text;
       margin-bottom: 10px;
     }
 
     #aiPanelHeader {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--tab-border);
+      padding: var(--space-2) 10px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 13px;
+      font-size: var(--text-base);
       font-weight: 600;
     }
 
     #aiContextBar {
       padding: 6px 10px;
-      font-size: 11px;
-      border-bottom: 1px solid var(--tab-border);
-      opacity: 0.85;
+      font-size: var(--text-xs);
+      border-bottom: 1px solid var(--border);
+      color: var(--text-secondary);
       word-break: break-word;
     }
 
     #aiProviderNotice {
       padding: 10px;
-      font-size: 12px;
-      background: rgba(245, 158, 11, 0.15);
-      border-bottom: 1px solid var(--tab-border);
+      font-size: var(--text-sm);
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border);
     }
 
     #aiMessages {
@@ -324,50 +758,50 @@
       padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-2);
       user-select: text;
     }
 
     .ai-msg {
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 13px;
+      padding: var(--space-2) 10px;
+      border-radius: var(--radius-md);
+      font-size: var(--text-base);
       line-height: 1.4;
       white-space: pre-wrap;
       word-break: break-word;
     }
 
     .ai-msg.user {
-      background: #2563eb;
-      color: #ffffff;
+      background: var(--accent);
+      color: var(--text-inverse);
       align-self: flex-end;
       max-width: 88%;
     }
 
     .ai-msg.assistant {
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
-      border: 1px solid var(--tab-border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
       align-self: flex-start;
       max-width: 94%;
     }
 
     .ai-msg.info {
-      font-size: 11px;
-      opacity: 0.8;
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
       align-self: center;
     }
 
     .ai-msg.error {
-      background: rgba(229, 62, 62, 0.15);
-      color: #e53e3e;
-      border: 1px solid rgba(229, 62, 62, 0.4);
-      font-size: 12px;
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid var(--error-text);
+      font-size: var(--text-sm);
     }
 
     #aiControls {
-      padding: 8px 10px;
-      border-top: 1px solid var(--tab-border);
+      padding: var(--space-2) 10px;
+      border-top: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -382,18 +816,21 @@
 
     .ai-btn {
       padding: 4px 8px;
-      font-size: 11px;
-      border: 1px solid var(--tab-border);
-      border-radius: 4px;
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
+      font-size: var(--text-xs);
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
       cursor: pointer;
     }
 
+    .ai-btn:hover { background: var(--bg-hover); }
+
     .ai-btn.active {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
+      background: var(--accent);
+      color: var(--text-inverse);
+      border-color: var(--accent);
     }
 
     .ai-btn:disabled {
@@ -405,85 +842,71 @@
       width: 90px;
       height: 24px;
       padding: 0 6px;
-      font-size: 12px;
-      border: 1px solid var(--tab-border);
-      border-radius: 4px;
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
+      font-size: var(--text-sm);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
     }
 
     #aiQuestionInput {
       width: 100%;
       min-height: 54px;
       resize: vertical;
-      box-sizing: border-box;
       padding: 6px 8px;
       font-family: inherit;
-      font-size: 13px;
-      border: 1px solid var(--tab-border);
-      border-radius: 4px;
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
-    }
-
-    /* AI Settings Modal */
-    #aiSettingsOverlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
+      font-size: var(--text-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
     }
 
     .ai-modal {
       width: 400px;
-      background: var(--tab-bar-bg);
-      color: var(--tab-text);
-      border: 1px solid var(--tab-border);
-      border-radius: 8px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
       padding: 18px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-      font-size: 13px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      font-size: var(--text-base);
     }
 
     .ai-modal h3 {
       margin: 0 0 12px 0;
-      font-size: 16px;
+      font-size: var(--text-lg);
     }
 
-    .ai-field {
-      margin-bottom: 10px;
-    }
+    .ai-field { margin-bottom: 10px; }
 
     .ai-field label {
       display: block;
-      font-size: 12px;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
       margin-bottom: 4px;
     }
 
     .ai-field input,
     .ai-field select {
       width: 100%;
-      height: 28px;
+      height: 30px;
       padding: 0 8px;
-      box-sizing: border-box;
-      border: 1px solid var(--tab-border);
-      border-radius: 4px;
-      background: var(--tab-active-bg);
-      color: var(--tab-active-text);
-      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: var(--text-base);
     }
 
     #aiCloudNotice {
-      font-size: 12px;
-      color: #d97706;
+      font-size: var(--text-sm);
+      color: var(--warn-text);
       margin-bottom: 8px;
     }
 
     #aiSettingsStatus {
-      font-size: 12px;
+      font-size: var(--text-sm);
       min-height: 16px;
       margin-bottom: 10px;
     }
@@ -491,19 +914,93 @@
     .ai-modal-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 8px;
+      gap: var(--space-2);
     }
   </style>
 </head>
 <body>
-  <div id="tabBar">
+  <div id="tabBar" role="tablist" aria-label="Open tabs">
     <div id="tabsContainer"></div>
-    <button id="newTabBtn" title="Open PDF (Ctrl+O)">+</button>
+    <button id="newTabBtn" type="button" title="Open PDF (Ctrl+O)" aria-label="Open PDF">+</button>
   </div>
 
-  <div id="emptyState">
-    <h2>HurufReader</h2>
-    <p>Open a PDF with Ctrl+O</p>
+  <!-- Home Screen -->
+  <div id="homeView">
+    <aside id="homeSidebar" aria-label="Home navigation">
+      <div class="home-brand" aria-label="HurufReader">
+        <img src="assets/icon.png" alt="" width="32" height="32" class="home-brand-logo">
+        <span>HurufReader</span>
+      </div>
+      <button id="homeOpenBtn" class="btn-primary" type="button" aria-label="Open file">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        <span class="btn-label">Open file</span>
+      </button>
+      <nav class="home-nav">
+        <button id="homeNavRecent" class="home-nav-btn active" type="button" aria-label="Recent files">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 7 12 12 15 15"/>
+          </svg>
+          <span>Recent</span>
+        </button>
+        <button id="homeNavStarred" class="home-nav-btn" type="button" aria-label="Starred files">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="12 2 15 9 22 9.5 16.5 14 18.2 21 12 17.3 5.8 21 7.5 14 2 9.5 9 9 12 2"/>
+          </svg>
+          <span>Starred</span>
+        </button>
+      </nav>
+    </aside>
+
+    <main id="homeMain">
+      <div class="home-header">
+        <h1>Welcome to HurufReader</h1>
+        <div class="home-toolbar">
+          <input id="homeSearchInput" type="search" placeholder="Search recent files..." aria-label="Search recent files">
+          <div class="view-toggle-group" role="group" aria-label="View layout">
+            <button id="homeViewListBtn" class="icon-btn active" type="button" title="List view" aria-label="List view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                <circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>
+              </svg>
+            </button>
+            <button id="homeViewGridBtn" class="icon-btn" type="button" title="Grid view" aria-label="Grid view">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <table id="recentTable" class="recent-table">
+        <thead>
+          <tr>
+            <th class="col-name">Name</th>
+            <th class="col-opened">Opened</th>
+            <th class="col-size">Size</th>
+            <th class="col-actions" aria-label="Actions"></th>
+          </tr>
+        </thead>
+        <tbody id="recentTableBody"></tbody>
+      </table>
+
+      <div id="recentGrid" class="recent-grid hidden"></div>
+
+      <div id="homeEmpty" class="hidden">
+        <h2 id="homeEmptyTitle">No recent documents yet</h2>
+        <p id="homeEmptyDesc">Open a PDF file to start reading and annotating.</p>
+        <button id="homeEmptyOpenBtn" class="btn-primary" type="button">Open file</button>
+      </div>
+
+      <footer id="homeFooter">
+        <button id="homeClearRecentBtn" class="link-btn" type="button">Clear recent</button>
+      </footer>
+    </main>
   </div>
 
   <!-- AI Side Panel -->
@@ -514,10 +1011,10 @@
     </div>
     <div class="ai-top-bar">
       <div class="ai-top-row">
-        <select id="aiPanelProviderSelect" title="Active AI provider">
+        <select id="aiPanelProviderSelect" title="Active AI provider" aria-label="Active AI provider">
           <option value="none">None</option>
         </select>
-        <span id="aiPanelModelName" style="font-size:11px; opacity:0.8; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+        <span id="aiPanelModelName" style="font-size:11px; color:var(--text-secondary); max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
       </div>
       <div class="ai-top-row">
         <div class="ai-btn-row">
@@ -531,20 +1028,21 @@
       </div>
     </div>
     <div id="aiContextBar">Context: Current page</div>
+    <div id="aiHomeNotice" class="hidden" style="padding:10px; font-size:var(--text-sm); color:var(--text-secondary); border-bottom:1px solid var(--border);">Open a PDF to use the AI assistant.</div>
     <div id="aiProviderNotice" class="hidden">Choose an AI provider in AI &gt; Settings.</div>
     <div id="aiMessages"></div>
     <div id="aiControls">
       <div class="ai-btn-row">
         <button id="aiCtxCurrentBtn" class="ai-btn active" type="button">Use current page</button>
         <button id="aiCtxRangeBtn" class="ai-btn" type="button">Use page range</button>
-        <input id="aiRangeInput" class="hidden" type="text" placeholder="e.g. 1-3, 5">
+        <input id="aiRangeInput" class="hidden" type="text" placeholder="e.g. 1-3, 5" aria-label="Page range">
         <button id="aiCtxSearchBtn" class="ai-btn" type="button">Search document</button>
       </div>
       <div class="ai-btn-row">
         <button id="aiSummarizeBtn" class="ai-btn" type="button">Summarize page(s)</button>
         <button id="aiExplainSelBtn" class="ai-btn" type="button">Explain this selection</button>
       </div>
-      <textarea id="aiQuestionInput" placeholder="Ask about the current PDF..."></textarea>
+      <textarea id="aiQuestionInput" placeholder="Ask about the current PDF..." aria-label="AI question"></textarea>
       <div class="ai-btn-row" style="justify-content: flex-end;">
         <button id="aiStopBtn" class="ai-btn hidden" type="button">Stop</button>
         <button id="aiSendBtn" class="ai-btn active" type="button">Send</button>
@@ -576,7 +1074,7 @@
         <input id="aiModelInput" type="text" placeholder="Model identifier">
       </div>
       <div class="ai-field">
-        <label for="aiApiKeyInput">API Key <span id="aiKeySavedBadge" style="opacity:0.75;"></span></label>
+        <label for="aiApiKeyInput">API Key <span id="aiKeySavedBadge" style="opacity:0.85;"></span></label>
         <input id="aiApiKeyInput" type="password" placeholder="Enter API key" autocomplete="off">
       </div>
       <div id="aiCloudNotice" class="hidden">Page text will be sent to this provider.</div>
@@ -601,25 +1099,368 @@
   </div>
 
   <script>
+    const HOME_TAB_ID = '__home__';
     const tabsContainer = document.getElementById('tabsContainer');
     const newTabBtn = document.getElementById('newTabBtn');
+    const homeView = document.getElementById('homeView');
+    const homeOpenBtn = document.getElementById('homeOpenBtn');
+    const homeEmptyOpenBtn = document.getElementById('homeEmptyOpenBtn');
+    const homeNavRecent = document.getElementById('homeNavRecent');
+    const homeNavStarred = document.getElementById('homeNavStarred');
+    const homeSearchInput = document.getElementById('homeSearchInput');
+    const homeViewListBtn = document.getElementById('homeViewListBtn');
+    const homeViewGridBtn = document.getElementById('homeViewGridBtn');
+    const recentTable = document.getElementById('recentTable');
+    const recentTableBody = document.getElementById('recentTableBody');
+    const recentGrid = document.getElementById('recentGrid');
+    const homeEmpty = document.getElementById('homeEmpty');
+    const homeEmptyTitle = document.getElementById('homeEmptyTitle');
+    const homeEmptyDesc = document.getElementById('homeEmptyDesc');
+    const homeClearRecentBtn = document.getElementById('homeClearRecentBtn');
+    const homeFooter = document.getElementById('homeFooter');
 
-    newTabBtn.addEventListener('click', () => {
-      if (window.tabBarAPI) {
-        window.tabBarAPI.openFileDialog();
+    let recentEntries = [];
+    let homeFilter = 'recent'; // 'recent' | 'starred'
+    let homeLayout = 'list';   // 'list' | 'grid'
+
+    function formatFileSize(bytes) {
+      if (typeof bytes !== 'number' || bytes < 0) return '--';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function formatRelativeDate(isoStr) {
+      if (!isoStr) return '--';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '--';
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const diffDays = Math.round((startOfToday - startOfTarget) / (24 * 60 * 60 * 1000));
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      if (diffDays === 0) return `Today, ${hh}:${mm}`;
+      if (diffDays === 1) return 'Yesterday';
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function getFolderPath(fullPath) {
+      const idx = Math.max(fullPath.lastIndexOf('\\'), fullPath.lastIndexOf('/'));
+      return idx > 0 ? fullPath.slice(0, idx) : '';
+    }
+
+    function createPdfIconSvg() {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', '26');
+      svg.setAttribute('height', '30');
+      svg.setAttribute('viewBox', '0 0 26 30');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.flexShrink = '0';
+
+      const rect = document.createElementNS(ns, 'path');
+      rect.setAttribute('d', 'M3 1h14l6 6v20a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z');
+      rect.setAttribute('fill', 'var(--bg-surface)');
+      rect.setAttribute('stroke', 'var(--border)');
+      rect.setAttribute('stroke-width', '1.5');
+      svg.appendChild(rect);
+
+      const badge = document.createElementNS(ns, 'rect');
+      badge.setAttribute('x', '3');
+      badge.setAttribute('y', '14');
+      badge.setAttribute('width', '18');
+      badge.setAttribute('height', '9');
+      badge.setAttribute('rx', '2');
+      badge.setAttribute('fill', 'var(--accent)');
+      svg.appendChild(badge);
+
+      const txt = document.createElementNS(ns, 'text');
+      txt.setAttribute('x', '12');
+      txt.setAttribute('y', '21');
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', '#ffffff');
+      txt.setAttribute('font-size', '6.5');
+      txt.setAttribute('font-weight', '700');
+      txt.setAttribute('font-family', 'Segoe UI, sans-serif');
+      txt.textContent = 'PDF';
+      svg.appendChild(txt);
+      return svg;
+    }
+
+    function createHomeIconSvg() {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', '16');
+      svg.setAttribute('height', '16');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z');
+      svg.appendChild(p);
+      return svg;
+    }
+
+    function renderRecentView() {
+      const query = (homeSearchInput.value || '').trim().toLowerCase();
+      const filtered = recentEntries.filter(e => {
+        if (homeFilter === 'starred' && !e.starred) return false;
+        if (query && !e.name.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      recentTableBody.textContent = '';
+      recentGrid.textContent = '';
+
+      if (filtered.length === 0) {
+        recentTable.classList.add('hidden');
+        recentGrid.classList.add('hidden');
+        homeEmpty.classList.remove('hidden');
+        homeEmptyTitle.textContent = homeFilter === 'starred'
+          ? 'No starred documents'
+          : (query ? 'No matching documents' : 'No recent documents yet');
+        homeEmptyDesc.textContent = homeFilter === 'starred'
+          ? 'Star a document in Recent to keep it handy here.'
+          : 'Open a PDF file to start reading and annotating.';
+      } else {
+        homeEmpty.classList.add('hidden');
+        recentTable.classList.toggle('hidden', homeLayout !== 'list');
+        recentGrid.classList.toggle('hidden', homeLayout !== 'grid');
+
+        filtered.forEach(entry => {
+          const folderText = entry.exists === false
+            ? `File not found — ${getFolderPath(entry.path)}`
+            : getFolderPath(entry.path);
+
+          if (homeLayout === 'list') {
+            const tr = document.createElement('tr');
+            tr.className = 'recent-row' + (entry.exists === false ? ' missing' : '');
+            tr.tabIndex = 0;
+            tr.title = entry.path;
+
+            const tdName = document.createElement('td');
+            const docCell = document.createElement('div');
+            docCell.className = 'doc-cell';
+            docCell.appendChild(createPdfIconSvg());
+            const meta = document.createElement('div');
+            meta.className = 'doc-meta';
+            const nameEl = document.createElement('div');
+            nameEl.className = 'doc-name';
+            nameEl.textContent = entry.name;
+            const folderEl = document.createElement('div');
+            folderEl.className = 'doc-folder';
+            folderEl.textContent = folderText;
+            meta.appendChild(nameEl);
+            meta.appendChild(folderEl);
+            docCell.appendChild(meta);
+            tdName.appendChild(docCell);
+
+            const tdOpened = document.createElement('td');
+            tdOpened.className = 'row-meta-text';
+            tdOpened.textContent = formatRelativeDate(entry.lastOpened);
+
+            const tdSize = document.createElement('td');
+            tdSize.className = 'row-meta-text cell-size';
+            tdSize.textContent = entry.exists === false ? '--' : formatFileSize(entry.size);
+
+            const tdAct = document.createElement('td');
+            const actions = document.createElement('div');
+            actions.className = 'row-actions';
+
+            const starBtn = document.createElement('button');
+            starBtn.type = 'button';
+            starBtn.className = 'row-icon-btn' + (entry.starred ? ' starred' : '');
+            starBtn.textContent = entry.starred ? '★' : '☆';
+            starBtn.title = entry.starred ? 'Unstar' : 'Star';
+            starBtn.setAttribute('aria-label', `${entry.starred ? 'Unstar' : 'Star'} ${entry.name}`);
+            starBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              window.tabBarAPI.toggleStar(entry.path);
+            });
+
+            const remBtn = document.createElement('button');
+            remBtn.type = 'button';
+            remBtn.className = 'row-icon-btn';
+            remBtn.textContent = '×';
+            remBtn.title = 'Remove from list';
+            remBtn.setAttribute('aria-label', `Remove ${entry.name} from list`);
+            remBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              window.tabBarAPI.removeRecent(entry.path);
+            });
+
+            actions.appendChild(starBtn);
+            actions.appendChild(remBtn);
+            tdAct.appendChild(actions);
+
+            tr.appendChild(tdName);
+            tr.appendChild(tdOpened);
+            tr.appendChild(tdSize);
+            tr.appendChild(tdAct);
+
+            const openHandler = () => {
+              if (entry.exists !== false) window.tabBarAPI.openRecent(entry.path);
+            };
+            tr.addEventListener('click', openHandler);
+            tr.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openHandler();
+              }
+            });
+            recentTableBody.appendChild(tr);
+          } else {
+            const card = document.createElement('div');
+            card.className = 'recent-card' + (entry.exists === false ? ' missing' : '');
+            card.tabIndex = 0;
+            card.title = entry.path;
+
+            const top = document.createElement('div');
+            top.className = 'card-top';
+            top.appendChild(createPdfIconSvg());
+
+            const actions = document.createElement('div');
+            actions.className = 'row-actions';
+            const starBtn = document.createElement('button');
+            starBtn.type = 'button';
+            starBtn.className = 'row-icon-btn' + (entry.starred ? ' starred' : '');
+            starBtn.textContent = entry.starred ? '★' : '☆';
+            starBtn.title = entry.starred ? 'Unstar' : 'Star';
+            starBtn.setAttribute('aria-label', `${entry.starred ? 'Unstar' : 'Star'} ${entry.name}`);
+            starBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              window.tabBarAPI.toggleStar(entry.path);
+            });
+            const remBtn = document.createElement('button');
+            remBtn.type = 'button';
+            remBtn.className = 'row-icon-btn';
+            remBtn.textContent = '×';
+            remBtn.title = 'Remove from list';
+            remBtn.setAttribute('aria-label', `Remove ${entry.name} from list`);
+            remBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              window.tabBarAPI.removeRecent(entry.path);
+            });
+            actions.appendChild(starBtn);
+            actions.appendChild(remBtn);
+            top.appendChild(actions);
+
+            const nameEl = document.createElement('div');
+            nameEl.className = 'doc-name';
+            nameEl.textContent = entry.name;
+
+            const folderEl = document.createElement('div');
+            folderEl.className = 'doc-folder';
+            folderEl.textContent = folderText;
+
+            const foot = document.createElement('div');
+            foot.className = 'card-footer';
+            const dt = document.createElement('span');
+            dt.textContent = formatRelativeDate(entry.lastOpened);
+            const sz = document.createElement('span');
+            sz.textContent = entry.exists === false ? '--' : formatFileSize(entry.size);
+            foot.appendChild(dt);
+            foot.appendChild(sz);
+
+            card.appendChild(top);
+            card.appendChild(nameEl);
+            card.appendChild(folderEl);
+            card.appendChild(foot);
+
+            const openHandler = () => {
+              if (entry.exists !== false) window.tabBarAPI.openRecent(entry.path);
+            };
+            card.addEventListener('click', openHandler);
+            card.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openHandler();
+              }
+            });
+            recentGrid.appendChild(card);
+          }
+        });
       }
+
+      homeFooter.classList.toggle('hidden', recentEntries.length === 0);
+    }
+
+    homeOpenBtn.addEventListener('click', () => window.tabBarAPI && window.tabBarAPI.openFileDialog());
+    homeEmptyOpenBtn.addEventListener('click', () => window.tabBarAPI && window.tabBarAPI.openFileDialog());
+    newTabBtn.addEventListener('click', () => window.tabBarAPI && window.tabBarAPI.openFileDialog());
+
+    homeNavRecent.addEventListener('click', () => {
+      homeFilter = 'recent';
+      homeNavRecent.classList.add('active');
+      homeNavStarred.classList.remove('active');
+      renderRecentView();
+    });
+
+    homeNavStarred.addEventListener('click', () => {
+      homeFilter = 'starred';
+      homeNavStarred.classList.add('active');
+      homeNavRecent.classList.remove('active');
+      renderRecentView();
+    });
+
+    homeViewListBtn.addEventListener('click', () => {
+      homeLayout = 'list';
+      homeViewListBtn.classList.add('active');
+      homeViewGridBtn.classList.remove('active');
+      renderRecentView();
+    });
+
+    homeViewGridBtn.addEventListener('click', () => {
+      homeLayout = 'grid';
+      homeViewGridBtn.classList.add('active');
+      homeViewListBtn.classList.remove('active');
+      renderRecentView();
+    });
+
+    homeSearchInput.addEventListener('input', renderRecentView);
+
+    homeClearRecentBtn.addEventListener('click', () => {
+      if (window.tabBarAPI) window.tabBarAPI.clearRecent();
     });
 
     if (window.tabBarAPI) {
       window.tabBarAPI.onTabsUpdated(({ tabs, activeTabId }) => {
-        tabsContainer.innerHTML = '';
+        tabsContainer.textContent = '';
+
+        // Fixed first Home tab (cannot be closed)
+        const homeTab = document.createElement('div');
+        homeTab.className = 'tab-item home-tab' + (activeTabId === HOME_TAB_ID ? ' active' : '');
+        homeTab.title = 'Home';
+        homeTab.tabIndex = 0;
+        homeTab.setAttribute('role', 'tab');
+        homeTab.setAttribute('aria-label', 'Home');
+        homeTab.setAttribute('aria-selected', String(activeTabId === HOME_TAB_ID));
+        homeTab.appendChild(createHomeIconSvg());
+        homeTab.addEventListener('click', () => window.tabBarAPI.switchTab(HOME_TAB_ID));
+        homeTab.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            window.tabBarAPI.switchTab(HOME_TAB_ID);
+          }
+        });
+        tabsContainer.appendChild(homeTab);
+
         tabs.forEach(tab => {
           const tabEl = document.createElement('div');
           tabEl.className = 'tab-item' + (tab.id === activeTabId ? ' active' : '') + (tab.modified ? ' modified' : '');
           tabEl.title = tab.filePath || tab.fileName;
+          tabEl.tabIndex = 0;
+          tabEl.setAttribute('role', 'tab');
+          tabEl.setAttribute('aria-selected', String(tab.id === activeTabId));
 
           const dot = document.createElement('span');
           dot.className = 'tab-dot';
+          dot.title = 'Unsaved changes';
           tabEl.appendChild(dot);
 
           const title = document.createElement('span');
@@ -627,30 +1468,46 @@
           title.textContent = tab.fileName;
           tabEl.appendChild(title);
 
-          const closeBtn = document.createElement('span');
+          const closeBtn = document.createElement('button');
+          closeBtn.type = 'button';
           closeBtn.className = 'tab-close';
           closeBtn.textContent = '×';
           closeBtn.title = 'Close Tab (Ctrl+W)';
+          closeBtn.setAttribute('aria-label', `Close ${tab.fileName}`);
           closeBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             window.tabBarAPI.closeTab(tab.id);
           });
           tabEl.appendChild(closeBtn);
 
-          tabEl.addEventListener('click', () => {
-            window.tabBarAPI.switchTab(tab.id);
+          tabEl.addEventListener('click', () => window.tabBarAPI.switchTab(tab.id));
+          tabEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              window.tabBarAPI.switchTab(tab.id);
+            }
           });
 
           tabsContainer.appendChild(tabEl);
         });
+
+        homeView.classList.toggle('hidden', activeTabId !== HOME_TAB_ID);
+        isOnHomeTab = (activeTabId === HOME_TAB_ID);
+        if (typeof syncAiControlsDisabled === 'function') syncAiControlsDisabled();
       });
 
+      window.tabBarAPI.onRecentUpdated((list) => {
+        recentEntries = Array.isArray(list) ? list : [];
+        renderRecentView();
+      });
+
+      window.tabBarAPI.listRecent().then((list) => {
+        recentEntries = Array.isArray(list) ? list : [];
+        renderRecentView();
+      }).catch(() => {});
+
       window.tabBarAPI.onThemeUpdated(({ darkMode }) => {
-        if (darkMode) {
-          document.documentElement.classList.add('dark-theme');
-        } else {
-          document.documentElement.classList.remove('dark-theme');
-        }
+        document.documentElement.classList.toggle('light-theme', !darkMode);
       });
 
       // AI Panel & Settings UI
@@ -693,11 +1550,32 @@
       let aiContextMode = 'current-page';
       let aiPanelMode = 'ask';
       let doContextSelected = false;
+      let isOnHomeTab = true;
       let aiPresets = {};
       let aiSavedProfiles = {};
       let aiKeySavedByProvider = {};
       let activeAssistantEl = null;
       let isStreaming = false;
+
+      const aiHomeNotice = document.getElementById('aiHomeNotice');
+
+      function syncAiControlsDisabled() {
+        const disabledForHome = isOnHomeTab;
+        if (aiHomeNotice) aiHomeNotice.classList.toggle('hidden', !disabledForHome);
+        aiCtxCurrentBtn.disabled = disabledForHome;
+        aiCtxRangeBtn.disabled = disabledForHome;
+        aiRangeInput.disabled = disabledForHome;
+        aiCtxSearchBtn.disabled = disabledForHome;
+        aiModeAskBtn.disabled = disabledForHome;
+        aiModeDoBtn.disabled = disabledForHome;
+        aiDocOnlyCheckbox.disabled = disabledForHome;
+        aiQuestionInput.disabled = disabledForHome;
+        const disableSubmit = disabledForHome || isStreaming;
+        aiSendBtn.disabled = disableSubmit;
+        aiSummarizeBtn.disabled = disableSubmit;
+        aiExplainSelBtn.disabled = disableSubmit;
+        aiStopBtn.classList.toggle('hidden', !isStreaming);
+      }
 
       function appendAiMessage(role, text) {
         const div = document.createElement('div');
@@ -710,17 +1588,12 @@
 
       function setStreamingState(streaming) {
         isStreaming = streaming;
-        aiSendBtn.disabled = streaming;
-        aiSummarizeBtn.disabled = streaming;
-        aiExplainSelBtn.disabled = streaming;
-        aiStopBtn.classList.toggle('hidden', !streaming);
+        syncAiControlsDisabled();
       }
 
       function setAiContextMode(mode) {
         aiContextMode = mode;
-        if (aiPanelMode === 'do') {
-          doContextSelected = true;
-        }
+        if (aiPanelMode === 'do') doContextSelected = true;
         aiCtxCurrentBtn.classList.toggle('active', mode === 'current-page' && (aiPanelMode === 'ask' || doContextSelected));
         aiCtxRangeBtn.classList.toggle('active', mode === 'range' && (aiPanelMode === 'ask' || doContextSelected));
         aiCtxSearchBtn.classList.toggle('active', mode === 'search' && (aiPanelMode === 'ask' || doContextSelected));
@@ -754,7 +1627,6 @@
 
       aiModeAskBtn.addEventListener('click', () => setAiPanelMode('ask'));
       aiModeDoBtn.addEventListener('click', () => setAiPanelMode('do'));
-
       aiPanelProviderSelect.addEventListener('change', async () => {
         await window.tabBarAPI.aiSwitchProvider(aiPanelProviderSelect.value);
       });
@@ -825,10 +1697,11 @@
 
       window.tabBarAPI.onAiPanelToggled(({ open, provider, model, configuredProviders, presets }) => {
         aiPanel.classList.toggle('hidden', !open);
+        homeView.classList.toggle('ai-panel-open', Boolean(open));
         aiProviderNotice.classList.toggle('hidden', provider && provider !== 'none');
         if (presets) aiPresets = presets;
         if (Array.isArray(configuredProviders)) {
-          aiPanelProviderSelect.innerHTML = '';
+          aiPanelProviderSelect.textContent = '';
           configuredProviders.forEach(p => {
             const opt = document.createElement('option');
             opt.value = p;
@@ -847,14 +1720,12 @@
         }
         const card = document.createElement('div');
         card.className = 'ai-confirm-card';
-
         if (say) {
           const sayLabel = document.createElement('div');
           sayLabel.className = 'ai-confirm-say';
           sayLabel.textContent = `AI says: ${say}`;
           card.appendChild(sayLabel);
         }
-
         const descEl = document.createElement('div');
         descEl.className = 'ai-confirm-desc';
         descEl.textContent = description;
@@ -887,11 +1758,8 @@
         applyBtn.addEventListener('click', async () => {
           disableCard();
           const res = await window.tabBarAPI.aiApplyAction(proposalId);
-          if (res && res.success) {
-            appendAiMessage('info', res.message || 'Action completed.');
-          } else {
-            appendAiMessage('error', (res && res.error) || 'Action failed.');
-          }
+          if (res && res.success) appendAiMessage('info', res.message || 'Action completed.');
+          else appendAiMessage('error', (res && res.error) || 'Action failed.');
         });
 
         cancelBtn.addEventListener('click', async () => {
@@ -920,32 +1788,24 @@
 
       window.tabBarAPI.onAiContextInfo(({ fileName, pagesLabel, usedChars, totalChars, truncated }) => {
         let label = `Document: ${fileName} | ${pagesLabel}`;
-        if (truncated) {
-          label += ` (truncated to ${usedChars} of ${totalChars} chars)`;
-        }
+        if (truncated) label += ` (truncated to ${usedChars} of ${totalChars} chars)`;
         aiContextBar.textContent = label;
       });
 
       window.tabBarAPI.onAiToken(({ token }) => {
-        if (!activeAssistantEl) {
-          activeAssistantEl = appendAiMessage('assistant', '');
-        }
+        if (!activeAssistantEl) activeAssistantEl = appendAiMessage('assistant', '');
         activeAssistantEl.textContent += token;
         aiMessages.scrollTop = aiMessages.scrollHeight;
       });
 
       window.tabBarAPI.onAiDone(({ canceled }) => {
-        if (canceled) {
-          appendAiMessage('info', 'Generation stopped.');
-        }
+        if (canceled) appendAiMessage('info', 'Generation stopped.');
         activeAssistantEl = null;
         setStreamingState(false);
       });
 
       window.tabBarAPI.onAiError(({ error }) => {
-        if (activeAssistantEl && !activeAssistantEl.textContent) {
-          activeAssistantEl.remove();
-        }
+        if (activeAssistantEl && !activeAssistantEl.textContent) activeAssistantEl.remove();
         activeAssistantEl = null;
         setStreamingState(false);
         appendAiMessage('error', error || 'Network error');

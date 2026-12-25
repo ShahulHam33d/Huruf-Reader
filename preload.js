@@ -43,6 +43,14 @@ contextBridge.exposeInMainWorld('tabBarAPI', {
   },
   onAiOpenActionLog: (callback) => {
     ipcRenderer.on('ai-open-action-log', (event, data) => callback(data));
+  },
+  listRecent: () => ipcRenderer.invoke('recent-list'),
+  openRecent: (filePath) => ipcRenderer.invoke('recent-open', filePath),
+  removeRecent: (filePath) => ipcRenderer.invoke('recent-remove', filePath),
+  clearRecent: () => ipcRenderer.invoke('recent-clear'),
+  toggleStar: (filePath) => ipcRenderer.invoke('recent-toggle-star', filePath),
+  onRecentUpdated: (callback) => {
+    ipcRenderer.on('recent-updated', (event, data) => callback(data));
   }
 });
 

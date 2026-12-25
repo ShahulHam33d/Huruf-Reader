@@ -148,3 +148,10 @@ node verify.js test-pdfs/Dream_Textbook.pdf
 - [ ] **Exit Confirmation**: Mark a box and click `Exit`. Confirm the prompt asks `Discard marks` / `Keep editing`, and marks do not set the unsaved dot.
 - [ ] **Apply & Fail-Closed Result**: Mark sensitive text and click `Apply Redactions`. Confirm the native warning dialog appears, then a new `(redacted) <name>` tab opens marked unsaved, leaving the original file and source tab unchanged.
 - [ ] **Verify No Underlying Text**: Save the redacted PDF with `Save As` and run `node redact-verify.js <original.pdf> <redacted.pdf> "<redacted text>"`; confirm `REDACTION OK` and that redacted pages cannot be selected or searched.
+
+### 16. Home Screen & UI Refresh (Phase 7A)
+- [ ] **Default Dark Theme & Icon**: Launch HurufReader; confirm dark theme loads by default with `HurufReader` title and `assets/icon.png` window icon. Toggle `View > Dark Mode` (`Ctrl+Shift+D`) and verify light/dark contrast.
+- [ ] **Fixed Home Tab**: Confirm Home is the first tab and cannot be closed, `Pages`/`Tools`/`Save As`/`Close Tab` are disabled on Home, `Ctrl+Tab` cycles through Home, and closing the last document returns to Home.
+- [ ] **Recent & Starred Files**: Open PDFs from disk and confirm they appear in `Recent` with relative timestamps and sizes (recovered/edited/redacted tabs do not). Test search filter, list/grid toggle, star toggle, `Remove from list`, and `Clear recent`.
+- [ ] **Missing File & Narrow Window**: Move/delete a recent file and confirm it shows greyed with `"File not found"` and can be removed. Resize to `900 px` wide and confirm sidebar collapses to icons, Size column hides, and there is no horizontal scroll.
+- [ ] **Keyboard Accessibility**: Navigate tabs and Home controls with `Tab` and verify visible focus rings on every control.
