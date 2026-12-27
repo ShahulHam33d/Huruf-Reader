@@ -2040,6 +2040,341 @@ if (window.viewerAPI) {
       }
     });
   }
+
+  // Print Modal & 150 dpi Raster Renderer
+  const printOverlay = document.getElementById('printOverlay');
+  const printPagesMode = document.getElementById('printPagesMode');
+  const printRangeGroup = document.getElementById('printRangeGroup');
+  const printRangeInput = document.getElementById('printRangeInput');
+  const printOrientationSelect = document.getElementById('printOrientationSelect');
+  const printScaleSelect = document.getElementById('printScaleSelect');
+  const printOrientationHint = document.getElementById('printOrientationHint');
+  const printPageCountLabel = document.getElementById('printPageCountLabel');
+  const printProgressLabel = document.getElementById('printProgressLabel');
+  const printError = document.getElementById('printError');
+  const printCancelBtn = document.getElementById('printCancelBtn');
+  const printSubmitBtn = document.getElementById('printSubmitBtn');
+
+  const LARGE_PRINT_THRESHOLD = 200;
+  let printRendering = false;
+  let printCanceled = false;
+
+  function shouldRotatePageForPrint(widthPt, heightPt, jobOrientation) {
+    return (widthPt > heightPt) !== (jobOrientation === 'landscape');
+  }
+
+  async function resolvePrintPages() {
+    if (!currentDoc) return [];
+    const total = currentDoc.numPages;
+    const mode = printPagesMode.value;
+    if (mode === 'all') {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    if (mode === 'current') {
+      return [pdfViewer.currentPageNumber || 1];
+    }
+    const res = await window.viewerAPI.parsePrintRange(printRangeInput.value, total);
+    if (!res || !res.success) {
+      throw new Error((res && res.error) || 'Invalid page range.');
+    }
+    return res.pages;
+  }
+
+  async function refreshPrintOrientationHint(pages) {
+    if (!printOrientationHint || !currentDoc) return;
+    const req = printOrientationSelect.value;
+    let target = req;
+    if (req === 'auto') {
+      let landscapeCount = 0;
+      let portraitCount = 0;
+      for (const pn of pages) {
+        const pg = await currentDoc.getPage(pn);
+        const bv = pg.getViewport({ scale: 1.0 });
+        if (bv.width > bv.height) landscapeCount++;
+        else portraitCount++;
+      }
+      target = landscapeCount > portraitCount ? 'landscape' : 'portrait';
+    }
+    const label = target === 'landscape' ? 'Landscape' : 'Portrait';
+    printOrientationHint.textContent = `In the Windows print dialog, set Orientation to ${label}.`;
+  }
+
+  async function refreshPrintCount() {
+    if (!currentDoc) return;
+    printError.textContent = '';
+    try {
+      const pages = await resolvePrintPages();
+      printPageCountLabel.textContent = `Pages to print: ${pages.length}`;
+      printSubmitBtn.disabled = false;
+      await refreshPrintOrientationHint(pages);
+    } catch (err) {
+      printPageCountLabel.textContent = 'Pages to print: --';
+      printError.textContent = err.message;
+      printSubmitBtn.disabled = true;
+    }
+  }
+
+  function openPrintModal() {
+    if (!currentDoc || !printOverlay) return;
+    printRendering = false;
+    printCanceled = false;
+    printPagesMode.value = 'all';
+    printRangeInput.value = '';
+    printRangeGroup.classList.add('hidden');
+    printOrientationSelect.value = 'auto';
+    printScaleSelect.value = 'fit';
+    printProgressLabel.classList.add('hidden');
+    printProgressLabel.textContent = '';
+    printError.textContent = '';
+    printSubmitBtn.disabled = false;
+    printOverlay.classList.remove('hidden');
+    refreshPrintCount();
+  }
+
+  function closePrintModal() {
+    if (printRendering) {
+      printCanceled = true;
+      return;
+    }
+    if (printOverlay) {
+      printOverlay.classList.add('hidden');
+    }
+  }
+
+  if (printPagesMode) {
+    printPagesMode.addEventListener('change', () => {
+      printRangeGroup.classList.toggle('hidden', printPagesMode.value !== 'range');
+      if (printPagesMode.value === 'range') printRangeInput.focus();
+      refreshPrintCount();
+    });
+  }
+  if (printRangeInput) {
+    printRangeInput.addEventListener('input', refreshPrintCount);
+  }
+  if (printOrientationSelect) {
+    printOrientationSelect.addEventListener('change', refreshPrintCount);
+  }
+  if (printCancelBtn) {
+    printCancelBtn.addEventListener('click', closePrintModal);
+  }
+  if (printOverlay) {
+    printOverlay.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePrintModal();
+      }
+    });
+  }
+
+  if (printSubmitBtn) {
+    printSubmitBtn.addEventListener('click', async () => {
+      if (!currentDoc || printRendering) return;
+      printError.textContent = '';
+
+      let pages;
+      try {
+        pages = await resolvePrintPages();
+      } catch (err) {
+        printError.textContent = err.message;
+        return;
+      }
+
+      const isLargeJob = pages.length > LARGE_PRINT_THRESHOLD;
+      if (isLargeJob && window.viewerAPI.confirmLargePrint) {
+        const conf = await window.viewerAPI.confirmLargePrint({ pageCount: pages.length });
+        if (!conf || !conf.confirmed) return;
+      }
+
+      printRendering = true;
+      printCanceled = false;
+      printSubmitBtn.disabled = true;
+      printPagesMode.disabled = true;
+      printRangeInput.disabled = true;
+      printOrientationSelect.disabled = true;
+      printScaleSelect.disabled = true;
+      printProgressLabel.classList.remove('hidden');
+
+      let tempTask = null;
+      let jobId = null;
+      let finished = false;
+      try {
+        const jobRes = await window.viewerAPI.printJobStart({ pageCount: pages.length });
+        if (!jobRes || !jobRes.success) {
+          throw new Error((jobRes && jobRes.error) || 'Could not initialize print job.');
+        }
+        jobId = jobRes.jobId;
+        const printDebug = Boolean(jobRes.debug);
+
+        const committedBytes = await commitAndSaveDocument();
+        let buf = new Uint8Array(committedBytes);
+        const headerIdx = (() => {
+          for (let i = 0; i <= Math.min(1024, buf.length - 5); i++) {
+            if (buf[i] === 0x25 && buf[i + 1] === 0x50 && buf[i + 2] === 0x44 && buf[i + 3] === 0x46 && buf[i + 4] === 0x2D) {
+              return i;
+            }
+          }
+          return -1;
+        })();
+        if (headerIdx > 0) buf = buf.subarray(headerIdx);
+
+        tempTask = pdfjsLib.getDocument({
+          data: buf,
+          enableScripting: false,
+          isEvalSupported: false,
+          cMapUrl: './node_modules/pdfjs-dist/cmaps/',
+          cMapPacked: true,
+          standardFontDataUrl: './node_modules/pdfjs-dist/standard_fonts/'
+        });
+        const tempDoc = await tempTask.promise;
+
+        const requestedOrient = printOrientationSelect.value;
+        let jobOrientation = requestedOrient;
+        if (requestedOrient === 'auto') {
+          let landscapeCount = 0;
+          let portraitCount = 0;
+          for (const pn of pages) {
+            const pg = await tempDoc.getPage(pn);
+            const bv = pg.getViewport({ scale: 1.0 });
+            if (bv.width > bv.height) landscapeCount++;
+            else portraitCount++;
+          }
+          jobOrientation = landscapeCount > portraitCount ? 'landscape' : 'portrait';
+        }
+
+        const renderScale = isLargeJob ? (110 / 72) : (150 / 72);
+
+        for (let idx = 0; idx < pages.length; idx++) {
+          if (printCanceled) {
+            return;
+          }
+          const pageNum = pages[idx];
+          printProgressLabel.textContent = isLargeJob
+            ? `Preparing page ${idx + 1} of ${pages.length} (reduced 110 dpi for large job)`
+            : `Preparing page ${idx + 1} of ${pages.length}`;
+
+          const page = await tempDoc.getPage(pageNum);
+          const baseViewport = page.getViewport({ scale: 1.0 });
+          const widthPt = baseViewport.width;
+          const heightPt = baseViewport.height;
+          const needsRotate90 = shouldRotatePageForPrint(widthPt, heightPt, jobOrientation);
+          const viewport = page.getViewport({ scale: renderScale });
+
+          let canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(viewport.width));
+          canvas.height = Math.max(1, Math.round(viewport.height));
+          let outCanvas = canvas;
+
+          try {
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            await page.render({
+              canvasContext: ctx,
+              viewport,
+              annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
+              intent: 'display'
+            }).promise;
+
+            if (printCanceled) {
+              return;
+            }
+
+            if (needsRotate90) {
+              const rotCanvas = document.createElement('canvas');
+              rotCanvas.width = canvas.height;
+              rotCanvas.height = canvas.width;
+              const rctx = rotCanvas.getContext('2d');
+              rctx.fillStyle = '#ffffff';
+              rctx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
+              rctx.translate(rotCanvas.width, 0);
+              rctx.rotate(Math.PI / 2);
+              rctx.drawImage(canvas, 0, 0);
+              canvas.width = 0;
+              canvas.height = 0;
+              outCanvas = rotCanvas;
+            }
+
+            const jpegBlob = await new Promise((resolve, reject) => {
+              outCanvas.toBlob((blob) => {
+                if (blob) resolve(blob);
+                else reject(new Error(`Failed to encode JPEG for page ${pageNum}.`));
+              }, 'image/jpeg', 0.9);
+            });
+            if (printDebug) {
+              console.log(
+                `[print-debug] page=${pageNum} displayed=${widthPt.toFixed(2)}x${heightPt.toFixed(2)}pt ` +
+                `pdfRotate=${page.rotate} viewportRotation=${viewport.rotation} ` +
+                `jobOrientation=${jobOrientation} canvasRotated90=${needsRotate90} ` +
+                `jpegPixels=${outCanvas.width}x${outCanvas.height}`
+              );
+            }
+            const jpegArr = new Uint8Array(await jpegBlob.arrayBuffer());
+            const addRes = await window.viewerAPI.printJobAddPage({
+              jobId,
+              pageNumber: pageNum,
+              jpegBytes: Array.from(jpegArr),
+              widthPt: needsRotate90 ? heightPt : widthPt,
+              heightPt: needsRotate90 ? widthPt : heightPt
+            });
+            if (!addRes || !addRes.success) {
+              throw new Error((addRes && addRes.error) || 'Failed to buffer print page.');
+            }
+          } finally {
+            canvas.width = 0;
+            canvas.height = 0;
+            if (outCanvas !== canvas) {
+              outCanvas.width = 0;
+              outCanvas.height = 0;
+            }
+          }
+        }
+
+        if (printCanceled) {
+          return;
+        }
+
+        const options = {
+          orientation: requestedOrient,
+          jobOrientation,
+          scale: printScaleSelect.value
+        };
+        const res = await window.viewerAPI.printJobFinish({ jobId, pages, options });
+        finished = true;
+        if (res && res.success) {
+          printRendering = false;
+          closePrintModal();
+        } else if (res && res.error) {
+          printError.textContent = res.error;
+        }
+      } catch (err) {
+        console.error('Print preparation error:', err);
+        printError.textContent = err.message || String(err);
+      } finally {
+        if (tempTask) {
+          try { await tempTask.destroy(); } catch (_) {}
+        }
+        if (jobId && !finished && window.viewerAPI.printJobCancel) {
+          try { await window.viewerAPI.printJobCancel(jobId); } catch (_) {}
+        }
+        printRendering = false;
+        printPagesMode.disabled = false;
+        printRangeInput.disabled = false;
+        printOrientationSelect.disabled = false;
+        printScaleSelect.disabled = false;
+        printSubmitBtn.disabled = false;
+        printProgressLabel.classList.add('hidden');
+        if (printCanceled && printOverlay) {
+          printOverlay.classList.add('hidden');
+          printCanceled = false;
+        }
+      }
+    });
+  }
+
+  if (window.viewerAPI.onOpenPrintModal) {
+    window.viewerAPI.onOpenPrintModal(openPrintModal);
+  }
 }
 
 (function initSignatureModal() {

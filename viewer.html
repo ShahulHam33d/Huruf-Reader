@@ -427,7 +427,8 @@
     #passwordOverlay,
     #pageOpsOverlay,
     #mergeOpsOverlay,
-    #signatureOverlay {
+    #signatureOverlay,
+    #printOverlay {
       position: fixed;
       top: 0;
       left: 0;
@@ -444,6 +445,7 @@
     #pageOpsOverlay.hidden,
     #mergeOpsOverlay.hidden,
     #signatureOverlay.hidden,
+    #printOverlay.hidden,
     .page-ops-group.hidden,
     .sig-panel.hidden {
       display: none;
@@ -981,6 +983,48 @@
       <div class="modal-buttons">
         <button id="sigCancelBtn" class="modal-btn" type="button">Cancel</button>
         <button id="sigSubmitBtn" class="modal-btn primary" type="button">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print Modal -->
+  <div id="printOverlay" class="hidden">
+    <div class="modal-box" style="width: 360px;">
+      <h3>Print Document</h3>
+      <div class="page-ops-group">
+        <label for="printPagesMode">Pages:</label>
+        <select id="printPagesMode" class="page-ops-select">
+          <option value="all">All pages</option>
+          <option value="current">Current page</option>
+          <option value="range">Page range (e.g. 1-3, 5)</option>
+        </select>
+      </div>
+      <div id="printRangeGroup" class="page-ops-group hidden">
+        <label for="printRangeInput">Range:</label>
+        <input type="text" id="printRangeInput" placeholder="e.g. 1-3, 5" autocomplete="off">
+      </div>
+      <div class="page-ops-group">
+        <label for="printOrientationSelect">Orientation:</label>
+        <select id="printOrientationSelect" class="page-ops-select">
+          <option value="auto" selected>Auto (match each page)</option>
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select>
+        <p id="printOrientationHint" style="font-size:11px; font-weight:700; margin:4px 0 0 0;">In the Windows print dialog, set Orientation to Portrait.</p>
+      </div>
+      <div class="page-ops-group">
+        <label for="printScaleSelect">Scale:</label>
+        <select id="printScaleSelect" class="page-ops-select">
+          <option value="fit" selected>Fit to page</option>
+          <option value="actual">Actual size</option>
+        </select>
+      </div>
+      <p id="printPageCountLabel" style="font-size:12px; margin:4px 0 8px 0;">Pages to print: 0</p>
+      <p id="printProgressLabel" class="hidden" style="font-size:12px; margin:4px 0 8px 0;"></p>
+      <div id="printError" class="modal-error"></div>
+      <div class="modal-buttons">
+        <button id="printCancelBtn" class="modal-btn" type="button">Cancel</button>
+        <button id="printSubmitBtn" class="modal-btn primary" type="button">Print</button>
       </div>
     </div>
   </div>

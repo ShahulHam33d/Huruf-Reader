@@ -155,3 +155,8 @@ node verify.js test-pdfs/Dream_Textbook.pdf
 - [ ] **Recent & Starred Files**: Open PDFs from disk and confirm they appear in `Recent` with relative timestamps and sizes (recovered/edited/redacted tabs do not). Test search filter, list/grid toggle, star toggle, `Remove from list`, and `Clear recent`.
 - [ ] **Missing File & Narrow Window**: Move/delete a recent file and confirm it shows greyed with `"File not found"` and can be removed. Resize to `900 px` wide and confirm sidebar collapses to icons, Size column hides, and there is no horizontal scroll.
 - [ ] **Keyboard Accessibility**: Navigate tabs and Home controls with `Tab` and verify visible focus rings on every control.
+
+### 17. Printing (Phase 7A2)
+- [ ] **Menu & Modal**: Verify `File > Print...` (`Ctrl+P`) is disabled on Home and enabled on document tabs. Test `All`, `Current page`, `Range`, `Scale` (`Fit to page` / `Actual size`), and `Esc` / `Cancel`.
+- [ ] **Progress & Cancel**: Start printing a multi-page PDF and click `Cancel` during `"Preparing page X of Y"`; confirm preparation stops cleanly.
+- [ ] **Print Output**: Print a PDF containing unsaved highlights, text boxes, form values, and signatures to Microsoft Print to PDF. Confirm all annotations appear and note that printed pages are raster images (text is not selectable).

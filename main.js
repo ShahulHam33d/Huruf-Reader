@@ -4,6 +4,7 @@ const fs = require('fs');
 const commands = require('./commands');
 const pageops = require('./pageops');
 const redact = require('./redact');
+const printHelper = require('./print');
 const aiProviders = require('./ai-providers');
 const aiActions = require('./ai-actions');
 const { createRecentStore } = require('./recent-store');
@@ -206,6 +207,9 @@ async function openRecoveryFile(candidate) {
       } else if (input.control && input.shift && input.key.toLowerCase() === 's') {
         event.preventDefault();
         commands.saveAs();
+      } else if (input.control && !input.shift && input.key.toLowerCase() === 'p') {
+        event.preventDefault();
+        openPrintModal();
       }
     }
   });
@@ -764,6 +768,9 @@ async function openPDFPath(selectedPath) {
       } else if (input.control && input.shift && input.key.toLowerCase() === 's') {
         event.preventDefault();
         commands.saveAs();
+      } else if (input.control && !input.shift && input.key.toLowerCase() === 'p') {
+        event.preventDefault();
+        openPrintModal();
       }
     }
   });
@@ -890,6 +897,7 @@ commands.initCommands({
   listFormFields: listFormFieldsTab,
   setFormField: setFormFieldTab,
   redactPages: redactPagesTab,
+  printDocument: printDocumentTab,
   isRecentPath: (fp) => recentStore.has(fp),
   clearRecent: () => {
     recentStore.clear();
@@ -949,6 +957,12 @@ function updateMenu() {
           accelerator: 'Ctrl+Shift+S',
           enabled: hasDoc,
           click: () => commands.saveAs()
+        },
+        {
+          label: 'Print...',
+          accelerator: 'Ctrl+P',
+          enabled: hasDoc,
+          click: () => openPrintModal()
         },
         {
           label: 'Close Tab',
@@ -1598,6 +1612,9 @@ async function openEditedBuffer(sourceTab, newBytes, options = {}) {
       } else if (input.control && input.shift && input.key.toLowerCase() === 's') {
         event.preventDefault();
         commands.saveAs();
+      } else if (input.control && !input.shift && input.key.toLowerCase() === 'p') {
+        event.preventDefault();
+        openPrintModal();
       }
     }
   });
@@ -2008,6 +2025,210 @@ ipcMain.handle('execute-redact', async (event, payload) => {
       }))
     : [];
   return await commands.redactPages(senderTab.id, payload.regions, pageImages);
+});
+
+function openPrintModal() {
+  if (!activeTabId || activeTabId === HOME_TAB_ID) return;
+  const tab = tabs.find(t => t.id === activeTabId);
+  if (tab && tab.view && !tab.view.webContents.isDestroyed()) {
+    tab.view.webContents.send('open-print-modal');
+  }
+}
+
+async function printDocumentTab(tabId, pages, options, pageImagesOrJobDir) {
+  const tab = tabs.find(t => t.id === tabId);
+  if (!tab) return { success: false, error: 'Tab not found.' };
+
+  let tempDir = null;
+  let printWin = null;
+  try {
+    const validated = printHelper.validatePrintRequest(pages, options);
+    const os = require('os');
+    let htmlItems;
+    let jobOrientation;
+    if (typeof pageImagesOrJobDir === 'string') {
+      tempDir = pageImagesOrJobDir;
+      const job = activePrintJobs.get(tempDir);
+      htmlItems = job ? job.items : [];
+      jobOrientation = (options && options.jobOrientation) || printHelper.chooseJobOrientation(htmlItems, validated.orientation);
+    } else {
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'huruf-print-'));
+      htmlItems = pageImagesOrJobDir;
+      jobOrientation = (options && options.jobOrientation) || printHelper.chooseJobOrientation(htmlItems, validated.orientation);
+    }
+
+    const html = printHelper.buildPrintHtml(htmlItems, { ...validated, jobOrientation });
+    const tempHtmlPath = path.join(tempDir, 'print.html');
+    fs.writeFileSync(tempHtmlPath, html, 'utf8');
+
+    printWin = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
+        navigateOnDragDrop: false
+      }
+    });
+    printWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    printWin.webContents.on('will-navigate', (e) => e.preventDefault());
+
+    await printWin.loadFile(tempHtmlPath);
+
+    const printOpts = {
+      silent: false,
+      printBackground: true,
+      landscape: jobOrientation === 'landscape'
+    };
+
+    if (isPrintDebugEnabled()) {
+      console.log(`[print-debug] tempDir=${tempDir}`);
+      console.log(`[print-debug] printHtml=${tempHtmlPath}`);
+      console.log(`[print-debug] printOpts=${JSON.stringify(printOpts)} jobOrientation=${jobOrientation}`);
+    }
+
+    await new Promise((resolve) => {
+      printWin.webContents.print(printOpts, (success, failureReason) => {
+        if (!success && !/cancel/i.test(failureReason || '')) {
+          dialog.showErrorBox('Print Error', `HurufReader could not print "${tab.fileName}".\n\n${failureReason || 'Unknown print error.'}`);
+          resolve({ success: false, error: failureReason || 'Print failed' });
+          return;
+        }
+        resolve({ success: true });
+      });
+    });
+
+    return { success: true };
+  } catch (err) {
+    console.error(`Print failed for "${tab.fileName}":`, err);
+    dialog.showErrorBox('Print Error', `HurufReader could not print "${tab.fileName}".\n\n${err.message}`);
+    return { success: false, error: err.message };
+  } finally {
+    if (printWin && !printWin.isDestroyed()) {
+      try { printWin.destroy(); } catch (_) {}
+    }
+    if (tempDir) {
+      activePrintJobs.delete(tempDir);
+      if (isPrintDebugEnabled()) {
+        console.log(`[print-debug] Keeping tempDir for inspection: ${tempDir}`);
+      } else {
+        try {
+          if (fs.existsSync(tempDir)) {
+            fs.rmSync(tempDir, { recursive: true, force: true });
+          }
+        } catch (_) {}
+      }
+    }
+  }
+}
+
+function isPrintDebugEnabled() {
+  return process.env.HURUF_PRINT_DEBUG === '1' && !app.isPackaged;
+}
+
+const activePrintJobs = new Map();
+
+function getTempFreeBytes() {
+  try {
+    const os = require('os');
+    const stat = fs.statfsSync(os.tmpdir());
+    return stat.bavail * stat.bsize;
+  } catch (_) {
+    return NaN;
+  }
+}
+
+ipcMain.handle('confirm-large-print', async (event, info) => {
+  const count = info && typeof info.pageCount === 'number' ? info.pageCount : 0;
+  const estBytes = printHelper.estimateTempDiskBytes(count);
+  const estMB = (estBytes / (1024 * 1024)).toFixed(1);
+  const choice = await dialog.showMessageBox(mainWindow, {
+    type: 'warning',
+    buttons: ['Continue', 'Cancel'],
+    defaultId: 1,
+    cancelId: 1,
+    title: 'Large Print Job',
+    message: `This will print ${count} pages (estimated temp disk use: ~${estMB} MB). Large jobs can be slow and use a lot of memory. Continue or Cancel.`
+  });
+  return { confirmed: choice.response === 0 };
+});
+
+ipcMain.handle('print-job-start', async (event, info) => {
+  const pageCount = info && typeof info.pageCount === 'number' ? info.pageCount : 0;
+  const diskCheck = printHelper.checkDiskSpaceSufficient(getTempFreeBytes(), pageCount);
+  if (!diskCheck.ok) {
+    return { success: false, error: diskCheck.message };
+  }
+  const os = require('os');
+  const jobDir = fs.mkdtempSync(path.join(os.tmpdir(), 'huruf-print-'));
+  activePrintJobs.set(jobDir, { items: [], totalBytes: 0 });
+  return { success: true, jobId: jobDir, debug: isPrintDebugEnabled() };
+});
+
+ipcMain.handle('print-job-add-page', async (event, payload) => {
+  const job = payload && activePrintJobs.get(payload.jobId);
+  if (!job) return { success: false, error: 'Print job not found.' };
+  const buf = Buffer.from(payload.jpegBytes);
+  job.totalBytes += buf.length;
+  const fileName = `page_${job.items.length + 1}.jpg`;
+  fs.writeFileSync(path.join(payload.jobId, fileName), buf);
+  job.items.push({
+    pageNumber: payload.pageNumber,
+    fileName,
+    widthPt: payload.widthPt,
+    heightPt: payload.heightPt
+  });
+  return { success: true };
+});
+
+ipcMain.handle('print-job-finish', async (event, payload) => {
+  const senderTab = tabs.find(t => t.view && t.view.webContents === event.sender) ||
+                    tabs.find(t => t.id === activeTabId);
+  if (!senderTab || !payload || typeof payload !== 'object') {
+    return { success: false, error: 'Invalid print request.' };
+  }
+  return await commands.printDocument(senderTab.id, payload.pages, payload.options, payload.jobId);
+});
+
+ipcMain.handle('print-job-cancel', async (event, jobId) => {
+  if (typeof jobId === 'string' && activePrintJobs.has(jobId)) {
+    activePrintJobs.delete(jobId);
+    try {
+      if (fs.existsSync(jobId)) fs.rmSync(jobId, { recursive: true, force: true });
+    } catch (_) {}
+  }
+  return { success: true };
+});
+
+ipcMain.handle('parse-print-range', async (event, payload) => {
+  if (!payload || typeof payload !== 'object') {
+    return { success: false, error: 'Invalid range.' };
+  }
+  try {
+    const pages = pageops.parsePageRange(payload.rangeStr, payload.totalPages);
+    return { success: true, pages };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle('execute-print', async (event, payload) => {
+  const senderTab = tabs.find(t => t.view && t.view.webContents === event.sender) ||
+                    tabs.find(t => t.id === activeTabId);
+  if (!senderTab || !payload || typeof payload !== 'object') {
+    return { success: false, error: 'Invalid print request.' };
+  }
+  const pageImages = Array.isArray(payload.pageImages)
+    ? payload.pageImages.map(img => ({
+        pageNumber: img.pageNumber,
+        jpegBytes: Buffer.from(img.jpegBytes),
+        widthPt: img.widthPt,
+        heightPt: img.heightPt
+      }))
+    : [];
+  return await commands.printDocument(senderTab.id, payload.pages, payload.options, pageImages);
 });
 
 ipcMain.handle('list-form-fields', async (event, tabId) => {
