@@ -39,6 +39,7 @@
       "commands.js",
       "pageops.js",
       "redact.js",
+      "print.js",
       "recent-store.js",
       "ai-providers.js",
       "ai-actions.js",
