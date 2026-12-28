@@ -155,3 +155,9 @@ node verify.js test-pdfs/Dream_Textbook.pdf
 - [ ] **Recent & Starred Files**: Open PDFs from disk and confirm they appear in `Recent` with relative timestamps and sizes (recovered/edited/redacted tabs do not). Test search filter, list/grid toggle, star toggle, `Remove from list`, and `Clear recent`.
 - [ ] **Missing File & Narrow Window**: Move/delete a recent file and confirm it shows greyed with `"File not found"` and can be removed. Resize to `900 px` wide and confirm sidebar collapses to icons, Size column hides, and there is no horizontal scroll.
 - [ ] **Keyboard Accessibility**: Navigate tabs and Home controls with `Tab` and verify visible focus rings on every control.
+
+### 18. Windows Packaging (Phase 7B)
+- [ ] **Pack & Installer**: Run `npm run pack` and `npm run dist`. Confirm `dist/win-unpacked` and the per-user NSIS installer (with install directory prompt) are produced in `dist/`.
+- [ ] **Isolated Test Identity**: Launch the packaged app and confirm its `userData` path uses `HurufReader Test`, separate from dev `HurufReader`.
+- [ ] **Licenses & About**: Open `Help > About HurufReader` and confirm version `0.1.0` and reference to `THIRD_PARTY_LICENSES.txt`, and verify `THIRD_PARTY_LICENSES.txt` exists in the install folder.
+- [ ] **Runtime Verification**: Open a PDF, test annotations, Home logo, and verify no dev/test files or secrets are present in `app.asar`.
