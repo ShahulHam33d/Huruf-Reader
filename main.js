@@ -22,9 +22,10 @@ const pendingAiProposals = new Map();
 let tabs = [];
 let activeTabId = HOME_TAB_ID;
 
-// Separate userData folder for packaged test build before computing data paths
+// Separate userData folder for packaged builds before computing data paths
 if (app.isPackaged) {
-  app.setPath('userData', path.join(app.getPath('appData'), 'HurufReader Test'));
+  const dataDirName = app.getName() === 'HurufReader Test' ? 'HurufReader Test' : 'HurufReader';
+  app.setPath('userData', path.join(app.getPath('appData'), dataDirName));
 }
 console.log(app.getPath('userData'));
 

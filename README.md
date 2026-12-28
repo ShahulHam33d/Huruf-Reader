@@ -165,3 +165,10 @@ node verify.js test-pdfs/Dream_Textbook.pdf
 - [ ] **Menu & Modal**: Verify `File > Print...` (`Ctrl+P`) is disabled on Home and enabled on document tabs. Test `All`, `Current page`, `Range`, `Scale` (`Fit to page` / `Actual size`), and `Esc` / `Cancel`.
 - [ ] **Progress & Cancel**: Start printing a multi-page PDF and click `Cancel` during `"Preparing page X of Y"`; confirm preparation stops cleanly.
 - [ ] **Print Output**: Print a PDF containing unsaved highlights, text boxes, form values, and signatures to Microsoft Print to PDF. Confirm all annotations appear and note that printed pages are raster images (text is not selectable).
+
+### 19. Microsoft Store Submission Checklist (Phase 7C)
+- [ ] **Package**: Build `dist-store/Huruf Reader 1.0.0.appx` via `npm run dist:store` (unsigned; Store signs on ingestion). Confirm `userData` uses `HurufReader`, not `HurufReader Test`.
+- [ ] **Partner Center Metadata**: Category `Productivity`; provide a valid **Privacy Policy URL** (note local storage of `recent.json`, `settings.json`, `recovery/`, encrypted `ai-key.bin`, and optional user-triggered AI text sending to configured provider).
+- [ ] **Age Rating Questionnaire**: Complete IARC questionnaire (no violence, sexual content, gambling, or user-generated social feeds; note optional user-configured AI chat).
+- [ ] **Known Limits Text (Listing Notes)**: Visual signatures only (not certificate-based digital signatures); XFA forms cannot be filled; JavaScript form calculations/scripting disabled (`enableScripting: false`); printed pages are raster images (non-selectable text in Print-to-PDF); redaction replaces marked pages with raster images and drops bookmarks/outlines.
+- [ ] **Screenshots**: Capture clean 16:9 desktop screenshots (1366x768 or 1920x1080) showing Home/Recent view, PDF reading + annotations, and Dark Mode.

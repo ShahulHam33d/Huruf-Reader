@@ -429,4 +429,5 @@ FodyWeavers.xsd
 
 # Packaging output
 dist/
+dist-store/
 THIRD_PARTY_LICENSES.txt

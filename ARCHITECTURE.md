@@ -125,3 +125,8 @@
 - **Hidden Print Window & Security**: Main builds a temp HTML file with `@page` per-page size/orientation, strict CSP (`default-src 'none'; img-src data: blob:; style-src 'unsafe-inline';`), no preload, and no network, calls `webContents.print({ silent: false, printBackground: true })` for the native Windows dialog, and destroys the window + deletes the temp HTML in `finally`.
 - **Command & Known Limit**: `commands.printDocument(tabId, pages, options)` validates pages/options (excluded from AI allowlist). Printed pages are raster images, so text in Print-to-PDF output is not selectable.
 
+## Microsoft Store Packaging (Phase 7C)
+- **Separate Store Config (`electron-builder.store.json`)**: Built via `npm run dist:store` into `dist-store/` using `electron-builder` `appx` target (unsigned; Microsoft Store signs on submission). Uses `identityName: "ShahulHameed.HurufReader"`, `publisher: "CN=AE970466-E78B-4ADB-A493-65D11C05F175"`, `publisherDisplayName: "ShahulHameed"`, `displayName: "Huruf Reader"`, and version `1.0.0.0`.
+- **Tile Assets (`build/appx/`)**: Scaled PNGs (`StoreLogo`, `Square44x44Logo`, `Square150x150Logo`, `Wide310x150Logo`, `LargeTile` at `100`–`400` scales) compiled into `resources.pri` by `makepri.exe`.
+- **Data Isolation & Capabilities**: Store build uses `userData` folder `HurufReader` (distinct from `HurufReader Test`), requests only `runFullTrust`, and keeps the strict `"files"` allowlist.
+

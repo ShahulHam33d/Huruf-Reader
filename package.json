@@ -8,7 +8,8 @@
     "verify": "node verify.js",
     "test:headless": "node headless-verify.js",
     "pack": "electron-builder --win dir",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "dist:store": "electron-builder --win --config electron-builder.store.json"
   },
   "keywords": [],
   "author": "",
