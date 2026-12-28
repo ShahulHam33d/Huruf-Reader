@@ -12,6 +12,7 @@
  */
 
 const redact = require('./redact');
+const printHelper = require('./print');
 
 let ctx = null;
 
@@ -401,6 +402,26 @@ function toggleStar(filePath) {
   return ctx.toggleStar(filePath);
 }
 
+/**
+ * Print selected pages of a tab's PDF via the native print dialog.
+ * @param {string} [tabId]
+ * @param {number[]} pages
+ * @param {{scale?: string, orientation?: string}} options
+ * @param {Array} [pageImages]
+ * @returns {Promise<{success: boolean, error?: string}>}
+ */
+async function printDocument(tabId, pages, options, pageImages) {
+  if (!ctx || !ctx.printDocument) return { success: false, error: 'Not initialized' };
+  const targetId = typeof tabId === 'string' && tabId ? tabId : ctx.getActiveTabId();
+  if (!targetId) return { success: false, error: 'No active tab' };
+  try {
+    printHelper.validatePrintRequest(pages, options);
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+  return await ctx.printDocument(targetId, pages, options, pageImages);
+}
+
 module.exports = {
   initCommands,
   openFile,
@@ -426,6 +447,7 @@ module.exports = {
   openRecent,
   clearRecent,
   removeRecent,
-  toggleStar
+  toggleStar,
+  printDocument
 };
 

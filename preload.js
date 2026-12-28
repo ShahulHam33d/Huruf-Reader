@@ -166,7 +166,17 @@ contextBridge.exposeInMainWorld('viewerAPI', {
   },
   confirmRedact: (info) => ipcRenderer.invoke('confirm-redact', info),
   confirmRedactExit: (info) => ipcRenderer.invoke('confirm-redact-exit', info),
-  executeRedact: (payload) => ipcRenderer.invoke('execute-redact', payload)
+  executeRedact: (payload) => ipcRenderer.invoke('execute-redact', payload),
+  onOpenPrintModal: (callback) => {
+    ipcRenderer.on('open-print-modal', () => callback());
+  },
+  parsePrintRange: (rangeStr, totalPages) => ipcRenderer.invoke('parse-print-range', { rangeStr, totalPages }),
+  confirmLargePrint: (info) => ipcRenderer.invoke('confirm-large-print', info),
+  printJobStart: (info) => ipcRenderer.invoke('print-job-start', info),
+  printJobAddPage: (payload) => ipcRenderer.invoke('print-job-add-page', payload),
+  printJobFinish: (payload) => ipcRenderer.invoke('print-job-finish', payload),
+  printJobCancel: (jobId) => ipcRenderer.invoke('print-job-cancel', jobId),
+  executePrint: (payload) => ipcRenderer.invoke('execute-print', payload)
 });
 
 // Legacy API retained for Phase 0 compatibility
