@@ -22,6 +22,12 @@ const pendingAiProposals = new Map();
 let tabs = [];
 let activeTabId = HOME_TAB_ID;
 
+// Separate userData folder for packaged test build before computing data paths
+if (app.isPackaged) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'HurufReader Test'));
+}
+console.log(app.getPath('userData'));
+
 // Settings persistence
 const settingsPath = path.join(app.getPath('userData'), 'settings.json');
 const aiActionLogPath = path.join(app.getPath('userData'), 'ai-actions.log');
@@ -1095,6 +1101,22 @@ function updateMenu() {
           click: () => switchPrevTab()
         }
       ]
+    },
+    {
+      label: 'Help',
+      submenu: [
+        {
+          label: 'About HurufReader',
+          click: () => {
+            dialog.showMessageBox(mainWindow, {
+              type: 'info',
+              title: 'About HurufReader',
+              message: 'HurufReader',
+              detail: `Version ${app.getVersion()}\n\nThird-party licenses are in THIRD_PARTY_LICENSES.txt`
+            });
+          }
+        }
+      ]
     }
   ];
 
@@ -1103,8 +1125,11 @@ function updateMenu() {
 }
 
 function createWindow() {
-  const iconIco = path.join(__dirname, 'assets', 'icon.ico');
-  const iconPng = path.join(__dirname, 'assets', 'icon.png');
+  const assetsBase = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar.unpacked', 'assets')
+    : path.join(__dirname, 'assets');
+  const iconIco = path.join(assetsBase, 'icon.ico');
+  const iconPng = path.join(assetsBase, 'icon.png');
   const appIcon = fs.existsSync(iconIco) ? iconIco : (fs.existsSync(iconPng) ? iconPng : undefined);
 
   mainWindow = new BrowserWindow({
@@ -1167,6 +1192,13 @@ function createWindow() {
     broadcastTheme();
     sendTabsState();
     broadcastRecent();
+    if (process.env.HURUF_SMOKE_TEST === '1') {
+      console.log('[smoke] mainWindow did-finish-load');
+      setTimeout(() => {
+        app.exit(0);
+      }, 3000);
+      return;
+    }
     await checkRecoveryOnStartup();
   });
 

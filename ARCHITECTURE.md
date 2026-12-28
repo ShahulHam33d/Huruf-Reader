@@ -113,7 +113,15 @@
 - **Recent Files Store (`recent-store.js`)**: Stores up to 50 entries (`{path, name, size, lastOpened, starred}`) locally in `%APPDATA%/hurufreader/recent.json` using atomic temp+rename writes. Recent paths are never sent anywhere and can be removed individually or cleared with `Clear recent`. Only disk opens are recorded (not recovered/edited/redacted tabs); starred entries are exempt from the 50-entry cap.
 - **Commands & Icon**: Added `openRecent`, `clearRecent`, `removeRecent`, and `toggleStar` in `commands.js` (not in AI allowlist). `BrowserWindow` uses `assets/icon.png` (or `icon.ico` if present) and title `"HurufReader"`.
 
+
+## Packaging for Windows (Phase 7B)
+- **Tooling & Commands**: Uses `electron-builder 26.18.0` (`devDependencies`). `npm run pack` builds `dist/win-unpacked` (`dir`); `npm run dist` builds the per-user NSIS installer (`oneClick: false`, selectable install directory).
+- **Test Identity & Data Isolation**: Packaged builds use `appId: "com.huruf.reader.test"`, `productName: "HurufReader Test"`, and `app.setPath('userData', .../HurufReader Test)` when `app.isPackaged` is true so dev data is never shared.
+- **Explicit Allowlist & Asar**: `package.json` `"build.files"` includes only runtime JS/HTML files, `assets/icon.png` + `assets/icon.ico` (`asarUnpack: ["assets/**"]`), `node_modules/pdf-lib/**`, and the required `pdfjs-dist` build/legacy/web/cmaps/standard_fonts/wasm files. Secrets, test PDFs, `*-check.js`, and `.git` are excluded. `THIRD_PARTY_LICENSES.txt` is copied beside the executable via `extraFiles` and referenced by `Help > About`.
+- **Known Limits**: Builds are unsigned (Windows SmartScreen warning expected); auto-updater and crash reporting are not included.
+
 ## Printing (Phase 7A2)
 - **Raster Print Pipeline (`print.js`)**: `File > Print...` (`Ctrl+P`, enabled only on document tabs) opens a modal with `All` / `Current page` / `Range` (using `pageops.parsePageRange`), `Auto` orientation, and `Fit to page` / `Actual size` scale. Selected pages are rendered one at a time at 150 dpi from committed bytes in a temporary `pdfjs-dist` document (capturing unsaved annotations, forms, and signatures) as JPEG 0.9, capped at 200 pages and 150 MB.
 - **Hidden Print Window & Security**: Main builds a temp HTML file with `@page` per-page size/orientation, strict CSP (`default-src 'none'; img-src data: blob:; style-src 'unsafe-inline';`), no preload, and no network, calls `webContents.print({ silent: false, printBackground: true })` for the native Windows dialog, and destroys the window + deletes the temp HTML in `finally`.
 - **Command & Known Limit**: `commands.printDocument(tabId, pages, options)` validates pages/options (excluded from AI allowlist). Printed pages are raster images, so text in Print-to-PDF output is not selectable.
+
